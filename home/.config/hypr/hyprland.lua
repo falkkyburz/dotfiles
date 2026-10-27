@@ -542,7 +542,7 @@ hl.window_rule({
     class = "^(chromium|google-chrome|brave-browser|helium)$",
   },
 
-  scroll_touchpad = 0.35,
+  scroll_touchpad = 0.20,
   scroll_mouse = 0.60,
 })
 

@@ -32,7 +32,6 @@ application/octet-stream=org.neovim.nvim.desktop
 [Added Associations]
 text/csv=org.neovim.nvim.desktop;libreoffice-calc.desktop;
 text/x-shellscript=org.neovim.nvim.desktop;
-x-scheme-handler/t3code=com.t3tools.T3Code.desktop;
 application/json=dev.zed.Zed-Preview.desktop;
 application/xml=dev.zed.Zed-Preview.desktop;
 application/octet-stream=org.neovim.nvim.desktop;
