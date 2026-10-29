@@ -564,6 +564,15 @@ usb_drive() {
   printf '󱊞 '
 }
 
+nordvpn_connected() {
+  command -v nordvpn >/dev/null 2>&1 || return 1
+  # NordWhisper does not expose the WireGuard route checked above.
+  # Bound the query so an unavailable daemon cannot stall the bar.
+  LC_ALL=C timeout 2s nordvpn status 2>/dev/null |
+    awk '/^Status:[[:space:]]*Connected[[:space:]]*$/ { connected = 1 }
+         END { exit !connected }'
+}
+
 net() {
   local net_type conn ip dev vpn sig='' icon text
   IFS='|' read -r net_type conn ip dev vpn < <(nmcli_net_state)
@@ -591,7 +600,7 @@ net() {
   fi
 
   text="$(sanitize "$(short "$text" 24)")"
-  if [[ "${vpn:-0}" == '1' ]]; then
+  if [[ "${vpn:-0}" == '1' ]] || nordvpn_connected; then
     net_s="$(printf '%s 󰦝 %s' "$icon" "$text")"
     return
   fi

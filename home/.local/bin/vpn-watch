@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Notify about NordVPN outages without changing the connection."""
+
+import os
+import re
+import subprocess
+import time
+
+
+def nordvpn(*args):
+    result = subprocess.run(
+        ["nordvpn", *args], capture_output=True, text=True, timeout=10,
+        env={**os.environ, "LC_ALL": "C", "LANG": "C"},
+    )
+    if result.returncode:
+        raise RuntimeError("NordVPN status command failed")
+    return result.stdout
+
+
+def field(output, name):
+    match = re.search(rf"^{name}:\s*(.*?)\s*$", output, re.MULTILINE)
+    return match.group(1).lower() if match else None
+
+
+def vpn_problem():
+    try:
+        status = nordvpn("status")
+        state = field(status, "Status")
+        if state != "connected":
+            if state in {"disconnected", "connecting", "disconnecting"}:
+                return "No active VPN connection."
+            return "Cannot determine NordVPN connection status."
+        protocol = field(status, "Protocol") or field(nordvpn("settings"), "Protocol")
+        if protocol is None:
+            return "VPN connected, but its protocol could not be verified."
+        if protocol != "nordwhisper":
+            return "VPN connected without NordWhisper obfuscation."
+        return None
+    except (OSError, subprocess.SubprocessError, RuntimeError):
+        return "Cannot query NordVPN; VPN protection is unverified."
+
+
+def notify(message, recovered=False):
+    print(message, flush=True)
+    try:
+        subprocess.run(
+            ["notify-send", "--app-name=VPN Watch", "--urgency=" +
+             ("normal" if recovered else "critical"), "VPN Watch", message],
+            check=True, timeout=10,
+        )
+        return True
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Notification failed: {error}", flush=True)
+        return False
+
+
+class Watcher:
+    def __init__(self):
+        self.failures = 0
+        self.alerted = False
+        self.last_alert = float("-inf")
+
+    def check(self, now):
+        problem = vpn_problem()
+        if problem is None:
+            self.failures = 0
+            if self.alerted:
+                if not notify("VPN connected with NordWhisper.", recovered=True):
+                    return
+            self.alerted = False
+            self.last_alert = float("-inf")
+            return
+        self.failures += 1
+        if self.failures >= 2 and now - self.last_alert >= 300:
+            if notify(problem):
+                self.alerted = True
+                self.last_alert = now
+
+
+if __name__ == "__main__":
+    watcher = Watcher()
+    while True:
+        watcher.check(time.monotonic())
+        time.sleep(15)

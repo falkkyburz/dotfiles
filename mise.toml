@@ -2,7 +2,7 @@ min_version = "2026.9.2"
 
 [dotfiles]
 "~/.config" = { source = "home/.config", mode = "symlink-each" }
-"~/.local/bin" = { source = "home/.local/bin", mode = "symlink-each" }
+"~/.local/bin" = { source = "home/.local/bin", mode = "symlink-each", exclude = ["__pycache__"] }
 "~/.local/share" = { source = "home/.local/share", mode = "symlink-each", exclude = ["windows-docker"] }
 "~/.local/share/windows-docker/compose.yml" = { source = "home/.local/share/windows-docker/compose.yml", mode = "copy" }
 "~/.zshrc" = { source = "home/.zshrc", mode = "symlink" }
@@ -143,6 +143,7 @@ min_version = "2026.9.2"
 "pacman:dfu-util" = "latest"
 "pacman:dtc" = "latest"
 "pacman:python-virtualenv" = "latest"
+"pacman:python" = "latest"
 "pacman:tk" = "latest"
 "pacman:xz" = "latest"
 "pacman:file" = "latest"
@@ -212,6 +213,9 @@ min_version = "2026.9.2"
 
 [bootstrap.hooks.pre-packages]
 run = "bash scripts/prerequisites.sh"
+
+[bootstrap.hooks.post-dotfiles]
+run = "bash scripts/post-dotfiles.sh"
 
 [tasks.bootstrap]
 description = "Complete system configuration after mise bootstrap installs packages and dotfiles"

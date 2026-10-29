@@ -1,0 +1,12 @@
+[Unit]
+Description=Notify when NordVPN obfuscation is unavailable
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/vpn-watch
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=graphical-session.target
