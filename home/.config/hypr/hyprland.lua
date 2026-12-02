@@ -76,8 +76,8 @@ hl.env('HYPRCURSOR_SIZE', '24')
 
 hl.config({
     general = {
-        gaps_in = 0,
-        gaps_out = 0,
+        gaps_in = 3,
+        gaps_out = 6,
         border_size = 2,
         resize_on_border = false,
         allow_tearing = false,
@@ -126,7 +126,7 @@ hl.config({
 
 hl.config({
     decoration = {
-        rounding = 10,
+        rounding = 5,
         rounding_power = 2,
         active_opacity = 1.0,
         inactive_opacity = 1.0,
@@ -282,8 +282,16 @@ hl.gesture({
     action = 'workspace',
 })
 
-hl.gesture({ fingers = 3, direction = "down", action = "close" })
-hl.gesture({ fingers = 3, direction = "up", action = "fullscreen" })
+hl.gesture({ fingers = 3, direction = "down", action = function()
+    if hl.plugin.hyprwinview then
+        hl.plugin.hyprwinview.overview("close")
+    end
+end })
+hl.gesture({ fingers = 3, direction = "up", action = function()
+    if hl.plugin.hyprwinview then
+        hl.plugin.hyprwinview.overview("open")
+    end
+end })
 hl.gesture({ fingers = 3, direction = "up", mods = "SUPER", action = "float" })
 
 hl.device({
@@ -303,20 +311,21 @@ hl.bind(
     hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"),
     { description = 'Close hyprland' }
 )
-hl.bind(mainMod .. ' + SHIFT + E', hl.dsp.exec_cmd('thunar'),                                           { description = 'Open file explorer' })
+hl.bind(mainMod .. ' + SHIFT + E', hl.dsp.exec_cmd('dolphin'),                                           { description = 'Open file explorer' })
 hl.bind(mainMod .. ' + E',         hl.dsp.exec_cmd('kitty --class kitty_ranger --directory "$(~/.local/bin/terminal-cwd.sh)" ranger', {float = true, center = true, size = { "(monitor_w*0.75)", "(monitor_h*0.75)" }, stay_focused = true}), { description = 'Open Ranger file manager' })
 hl.bind(mainMod .. ' + D',         hl.dsp.exec_cmd('~/.local/bin/dark-mode.sh'),                        { description = 'Toggle dark/light mode' })
 hl.bind(mainMod .. ' + SHIFT + D', function()
     hl.config({ debug = { overlay = not hl.get_config('debug:overlay') } })
 end, { description = 'Toggle debug overlay' })
+hl.bind(mainMod .. ' + N',         hl.dsp.exec_cmd('kitty --class kitty_wlctl wlctl'),                    { description = 'Open wlctl network manager' })
 hl.bind(mainMod .. ' + SHIFT + N', hl.dsp.exec_cmd('nm-connection-editor'),                             { description = 'Open NM Connection Editor' })
-hl.bind(mainMod .. ' + N',         hl.dsp.exec_cmd('kitty --class kitty_impala --hold impala'),         { description = 'Open Impala wifi TUI' })
 hl.bind(mainMod .. ' + R',         hl.dsp.exec_cmd('qalculate-gtk'),                                    { description = 'Open Qalculate' })
 hl.bind(mainMod .. ' + Delete', hl.dsp.exec_cmd('~/.local/bin/sunshine-display-restore; hyprctl dispatch dpms on'), { locked = true, description = 'Restore laptop display and reload config' })
 hl.bind(mainMod .. ' + I',         hl.dsp.exec_cmd('kitty --class kitty_nmcli nmcli'),                  { description = 'Show network status' })
 hl.bind(mainMod .. ' + B',         hl.dsp.exec_cmd('blueman-manager'),                                  { description = 'Open bluetooth manager' })
 hl.bind(mainMod .. ' + A',         hl.dsp.exec_cmd('hyprpwcenter'),                                     { description = 'Open audio manager' })
 hl.bind(mainMod .. ' + F',         hl.dsp.window.float({ action = 'toggle' }),                          { description = 'Toggle floating window' })
+hl.bind(mainMod .. ' + CTRL + F',  hl.dsp.window.pin(),                                                { description = 'Toggle pinned window' })
 hl.bind(mainMod .. ' + SHIFT + F', hl.dsp.window.fullscreen(),                                          { description = 'Toggle full screen' })
 hl.bind(mainMod .. ' + G',         hl.dsp.group.toggle(),                                               { description = 'Toggle grouping (tabbed)' })
 hl.bind(mainMod .. ' + SHIFT + G', hl.dsp.exec_cmd('~/.local/bin/workspace_to_group.sh'),               { description = 'Add all windows to group' })
@@ -326,7 +335,7 @@ hl.bind(mainMod .. ' + P',         hl.dsp.window.pseudo(),                      
 hl.bind(mainMod .. ' + SHIFT + S', hl.dsp.layout('togglesplit'),                                        { description = 'Toggle window splitting' })
 hl.bind(mainMod .. ' + SHIFT + H', hl.dsp.exec_cmd('kitty --class kitty_btop --hold btop'),             { description = 'Open btop' })
 hl.bind(mainMod .. ' + Escape',    hl.dsp.exec_cmd('~/.local/bin/lock-session.sh'),                     { description = 'Lock session' })
-hl.bind('Print',                   hl.dsp.exec_cmd('~/.local/bin/screenshot-menu -r -c'),               { description = 'Take screenshot' })
+hl.bind('Print',                   hl.dsp.exec_cmd('~/.local/bin/hyprscreenshot-satty --region'),               { description = 'Take screenshot' })
 hl.bind(mainMod .. ' + SHIFT + V', hl.dsp.exec_cmd('~/.local/bin/cliphist_show.sh'),                    { description = 'Open clipboard history' })
 hl.bind(mainMod .. ' + V',         hl.dsp.send_shortcut({ mods = 'CTRL SHIFT', key = 'V' }),            { description = 'Paste' })
 hl.bind(mainMod .. ' + C',         hl.dsp.send_shortcut({ mods = 'CTRL SHIFT', key = 'C' }),            { description = 'Copy' })
@@ -335,7 +344,7 @@ hl.bind(mainMod .. ' + SHIFT + K', hl.dsp.exec_cmd('pkill -RTMIN -x wvkbd-deskin
 
 hl.bind(mainMod .. ' + ALT + I',   hl.dsp.exec_cmd('~/.local/bin/idle-menu',                            { float = true, center = true, stay_focused = true }), { description = 'Toggle hypridle' })
 hl.bind(mainMod .. ' + SHIFT + L', hl.dsp.exec_cmd('~/.local/bin/lock-menu',                            { float = true, center = true, stay_focused = true }), { description = 'Open power menu' })
-hl.bind('SHIFT + Print',           hl.dsp.exec_cmd('~/.local/bin/screenshot-menu',                      { float = true, center = true, stay_focused = true }), { description = 'Take screenshot' })
+hl.bind('SHIFT + Print',           hl.dsp.exec_cmd('~/.local/bin/hyprscreenshot-satty',                      { float = true, center = true, stay_focused = true }), { description = 'Take screenshot' })
 hl.bind('ALT + Print',             hl.dsp.exec_cmd('~/.local/bin/screenrecord-menu',                    { float = true, center = true, stay_focused = true }), { description = 'Take screen recording' })
 hl.bind(mainMod .. ' + SHIFT + P', hl.dsp.exec_cmd('~/.local/bin/power-menu',                           { float = true, center = true, stay_focused = true }), { description = 'Open power mode menu' })
 hl.bind(mainMod .. ' + W',         hl.dsp.exec_cmd('~/.local/bin/layout-menu',                          { float = true, center = true, stay_focused = true }), { description = 'Hyprland layout menu' })
@@ -473,8 +482,8 @@ hl.window_rule({
     size = 'monitor_w*0.25 monitor_h*0.5',
 })
 hl.window_rule({
-    name = 'kitty-impala',
-    match = { class = 'kitty_impala' },
+    name = 'kitty-wlctl',
+    match = { class = 'kitty_wlctl' },
     float = true,
     center = true,
     size = 'monitor_w*0.5 monitor_h*0.75',
@@ -549,6 +558,23 @@ hl.window_rule({
 -- }}}
 
 -- {{{ plugins
+
+-- Local trial build; rebuild against matching headers after upgrading Hyprland.
+local winview_path = os.getenv("HOME") .. "/.local/lib/hyprland/libhyprwinview.so"
+if util.file_exists(winview_path) then
+    hl.plugin.load(winview_path)
+end
+
+if hl.plugin.hyprwinview then
+    hl.config({ plugin = {
+        -- Disable the bundled workspace overview's independent swipe handler.
+        hyprtasking = { gestures = { enabled = false } },
+        hyprwinview = { animation = "fade_scale" },
+    } })
+    hl.bind(mainMod .. ' + Tab', function()
+        hl.plugin.hyprwinview.overview("toggle")
+    end, { description = 'Toggle all-window overview' })
+end
 
 if hl.plugin.hyprgrass ~= nil then
     hl.config({

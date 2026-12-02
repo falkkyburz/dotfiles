@@ -552,10 +552,13 @@ bt() {
     [[ "$kind" == 'Device' ]] || continue
     [[ "$mac" =~ ^([[:xdigit:]]{2}:){5}[[:xdigit:]]{2}$ ]] || continue
     [[ -n "${name:-}" ]] || continue
+    if ((${#name} > 6)); then
+      name="${name:0:6}…"
+    fi
     out+="${out:+, }$name"
   done < <(bluetoothctl devices Connected 2>/dev/null || true)
   [[ -n "$out" ]] || return 0
-  printf '󰂱 %s' "$(sanitize "$(short "$out" 40)")"
+  printf '󰂱 %s' "$(sanitize "$out")"
 }
 
 usb_drive() {
@@ -594,6 +597,9 @@ net() {
       ((sig >= 80)) && icon='󰤨'
     fi
     text="${conn:-$dev}"
+    if ((${#text} > 6)); then
+      text="${text:0:6}…"
+    fi
   else
     icon='󰈀'
     text="${ip:-$dev}"

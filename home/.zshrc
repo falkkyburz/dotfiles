@@ -70,7 +70,22 @@ ZSH_THEME="robbyrussell"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git fzf)
+plugins=(
+  git
+  fzf
+  archlinux      # Pacman and yay shortcuts.
+  systemd        # System and user service shortcuts.
+  docker         # Docker aliases and completions.
+  docker-compose # Compose shortcuts such as dcup and dcl.
+  uv             # Python project aliases and completions.
+  z              # Jump to frequently visited directories: z <name>.
+  extract        # Unpack common archive formats: extract <file>.
+  copypath       # Copy an absolute path using the Wayland clipboard.
+  sudo           # Press Esc twice to toggle sudo on the command line.
+)
+
+# Local command completions must be visible before Oh My Zsh runs compinit.
+fpath=("$HOME/.local/share/zsh/site-functions" $fpath)
 
 source $ZSH/oh-my-zsh.sh
 

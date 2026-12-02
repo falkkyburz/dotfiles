@@ -1,5 +1,5 @@
 [Default Applications]
-inode/directory=thunar.desktop;
+inode/directory=org.kde.dolphin.desktop;
 text/plain=org.neovim.nvim.desktop;
 text/markdown=org.neovim.nvim.desktop;
 text/html=helium.desktop;
@@ -28,6 +28,7 @@ x-scheme-handler/codex=chatgpt.desktop
 x-scheme-handler/t3code=com.t3tools.T3Code.desktop
 x-scheme-handler/rpi-imager=com.raspberrypi.rpi-imager-uri-handler.desktop
 application/octet-stream=org.neovim.nvim.desktop
+video/matroska=mpv.desktop
 
 [Added Associations]
 text/csv=org.neovim.nvim.desktop;libreoffice-calc.desktop;
@@ -35,3 +36,4 @@ text/x-shellscript=org.neovim.nvim.desktop;
 application/json=dev.zed.Zed-Preview.desktop;
 application/xml=dev.zed.Zed-Preview.desktop;
 application/octet-stream=org.neovim.nvim.desktop;
+video/matroska=mpv.desktop;

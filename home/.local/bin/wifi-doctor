@@ -2,6 +2,10 @@
 set -euo pipefail
 
 SSID="${1:-}"
+USE_IWD=false
+if NetworkManager --print-config 2>/dev/null | rg -q '^wifi.backend=iwd$'; then
+  USE_IWD=true
+fi
 
 ok() {
   printf '[ok] %s\n' "$1"
@@ -135,24 +139,34 @@ print_recent_symptoms() {
   fi
 
   local log
-  log="$(journalctl -b -u NetworkManager -u iwd --no-pager 2>/dev/null || true)"
+  log="$(journalctl -b -u NetworkManager -u iwd --since '30 minutes ago' --no-pager 2>/dev/null || true)"
 
   if rg -q 'Error loading /var/lib/iwd/.*\.(psk|8021x)' <<<"$log"; then
-    warn 'detected iwd failing to load a saved auth profile'
+    warn 'detected iwd profile load errors; these can also occur while deleting profiles'
   else
-    ok 'no iwd saved-profile load errors found this boot'
+    ok 'no iwd saved-profile load errors in the last 30 minutes'
   fi
 
   if rg -q 'connect-failed, status: 1' <<<"$log"; then
-    warn 'detected iwd association/authentication failures this boot'
+    warn 'detected iwd connection failures; status 1 alone does not prove a bad password'
   else
-    ok 'no iwd connect-failed status 1 entries found this boot'
+    ok 'no iwd connect-failed status 1 entries in the last 30 minutes'
   fi
 
   if rg -q "reason 'no-secrets'|Secrets were required" <<<"$log"; then
-    warn 'detected NetworkManager missing-secret failures this boot'
+    warn 'detected NetworkManager no-secrets failures; inspect preceding iwd errors before deleting credentials'
   else
-    ok 'no NetworkManager missing-secret failures found this boot'
+    ok 'no NetworkManager missing-secret failures in the last 30 minutes'
+  fi
+
+  if rg -q 'Unexpected connection related event' <<<"$log"; then
+    warn 'iwd saw unexpected connection events; check for competing Wi-Fi controllers'
+  fi
+
+  if [[ "$USE_IWD" == true ]] && systemctl is-active --quiet NetworkManager.service; then
+    printf 'Use NetworkManager clients to manage connections while NetworkManager is running.\n'
+    printf 'Impala and iwctl control iwd directly and can race NetworkManager.\n'
+    printf 'For NetworkManager-controlled autoconnection, set wifi.iwd.autoconnect=false in its [device] configuration.\n'
   fi
 }
 
@@ -165,13 +179,21 @@ fi
 
 print_section 'Binaries'
 check_binary nmcli
-check_binary iwctl
+if [[ "$USE_IWD" == true ]]; then
+  check_binary iwctl
+else
+  check_binary wpa_supplicant
+fi
 check_binary rg
 check_binary systemctl
 
 print_section 'Services'
 check_service NetworkManager.service
-check_service iwd.service
+if [[ "$USE_IWD" == true ]]; then
+  check_service iwd.service
+else
+  check_service wpa_supplicant.service
+fi
 
 print_section 'Devices'
 if have nmcli; then
@@ -183,24 +205,32 @@ fi
 print_section 'Saved NetworkManager Wi-Fi profiles'
 print_nm_wifi_profiles
 
-print_section 'Saved iwd auth profiles'
-print_iwd_profiles
+if [[ "$USE_IWD" == true ]]; then
+  print_section 'Saved iwd auth profiles'
+  print_iwd_profiles
+fi
 
 print_section 'Recent symptoms'
 print_recent_symptoms
 
 print_section 'Clear cached Wi-Fi authentication state'
 if [[ -n "$SSID" ]]; then
-  prompt="Delete saved NetworkManager and iwd auth state for '$SSID'?"
+  prompt="Delete saved Wi-Fi profiles for '$SSID'?"
 else
-  prompt='Delete all saved NetworkManager Wi-Fi profiles and iwd auth files?'
+  prompt='Delete all saved Wi-Fi profiles?'
 fi
 
 if confirm "$prompt"; then
   delete_nm_wifi_profiles "$SSID"
-  delete_iwd_profiles "$SSID"
+  if [[ "$USE_IWD" == true ]]; then
+    delete_iwd_profiles "$SSID"
+  fi
   printf '\nRestart services to force clean state:\n'
-  printf '  sudo systemctl restart iwd NetworkManager\n'
+  if [[ "$USE_IWD" == true ]]; then
+    printf '  sudo systemctl restart iwd NetworkManager\n'
+  else
+    printf '  sudo systemctl restart NetworkManager\n'
+  fi
 else
   ok 'left saved Wi-Fi auth state unchanged'
 fi

@@ -61,7 +61,8 @@ min_version = "2026.9.2"
 "pacman:wlr-protocols" = "latest"
 "pacman:slurp" = "latest"
 "pacman:grim" = "latest"
-"pacman:thunar" = "latest"
+"pacman:dolphin" = "latest"
+"pacman:kio-extras" = "latest"
 "pacman:udiskie" = "latest"
 "pacman:btrfs-assistant" = "latest"
 "pacman:samba" = "latest"
@@ -85,8 +86,7 @@ min_version = "2026.9.2"
 "pacman:pipewire-alsa" = "latest"
 "pacman:pipewire-pulse" = "latest"
 "pacman:sof-firmware" = "latest"
-"pacman:vlc" = "latest"
-"pacman:vlc-plugins-all" = "latest"
+"pacman:mpv" = "latest"
 "pacman:audacity" = "latest"
 "pacman:intel-media-driver" = "latest"
 "pacman:libva-utils" = "latest"
@@ -151,8 +151,8 @@ min_version = "2026.9.2"
 "pacman:networkmanager" = "latest"
 "pacman:network-manager-applet" = "latest"
 "pacman:nm-connection-editor" = "latest"
-"pacman:iwd" = "latest"
-"pacman:impala" = "latest"
+"pacman:wpa_supplicant" = "latest"
+"aur:wlctl-git" = "latest"
 "pacman:docker" = "latest"
 "pacman:docker-compose" = "latest"
 "pacman:docker-buildx" = "latest"
@@ -198,9 +198,11 @@ min_version = "2026.9.2"
 "aur:hyprlock-git" = "latest"
 "aur:hyprpaper-git" = "latest"
 "aur:hyprpicker-git" = "latest"
+"aur:hyprpm-git" = "latest"
 "aur:hyprpolkitagent-git" = "latest"
 "aur:hyprpwcenter-git" = "latest"
 "aur:hyprqt6engine-git" = "latest"
+"aur:hyprscreenshot-git" = "latest"
 "aur:hyprshutdown-git" = "latest"
 "aur:hyprsunset-git" = "latest"
 "aur:hyprsysteminfo-git" = "latest"
@@ -313,13 +315,6 @@ group = "root"
 mode = "0644"
 notify = ["NetworkManager"]
 
-[bootstrap.files."/etc/iwd/main.conf"]
-source = "system/etc/iwd/main.conf"
-owner = "root"
-group = "root"
-mode = "0644"
-notify = ["iwd"]
-
 [bootstrap.files."/etc/keyd/default.conf"]
 source = "system/etc/keyd/default.conf"
 owner = "root"
@@ -372,8 +367,8 @@ state = "running"
 enabled = true
 
 [bootstrap.services.iwd]
-state = "running"
-enabled = true
+state = "stopped"
+enabled = false
 
 [bootstrap.services.vcan-interfaces]
 state = "running"
