@@ -311,7 +311,7 @@ hl.bind(
     hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"),
     { description = 'Close hyprland' }
 )
-hl.bind(mainMod .. ' + SHIFT + E', hl.dsp.exec_cmd('dolphin'),                                           { description = 'Open file explorer' })
+hl.bind(mainMod .. ' + SHIFT + E', hl.dsp.exec_cmd('strata'),                                           { description = 'Open file explorer' })
 hl.bind(mainMod .. ' + E',         hl.dsp.exec_cmd('kitty --class kitty_ranger --directory "$(~/.local/bin/terminal-cwd.sh)" ranger', {float = true, center = true, size = { "(monitor_w*0.75)", "(monitor_h*0.75)" }, stay_focused = true}), { description = 'Open Ranger file manager' })
 hl.bind(mainMod .. ' + D',         hl.dsp.exec_cmd('~/.local/bin/dark-mode.sh'),                        { description = 'Toggle dark/light mode' })
 hl.bind(mainMod .. ' + SHIFT + D', function()
@@ -335,7 +335,8 @@ hl.bind(mainMod .. ' + P',         hl.dsp.window.pseudo(),                      
 hl.bind(mainMod .. ' + SHIFT + S', hl.dsp.layout('togglesplit'),                                        { description = 'Toggle window splitting' })
 hl.bind(mainMod .. ' + SHIFT + H', hl.dsp.exec_cmd('kitty --class kitty_btop --hold btop'),             { description = 'Open btop' })
 hl.bind(mainMod .. ' + Escape',    hl.dsp.exec_cmd('~/.local/bin/lock-session.sh'),                     { description = 'Lock session' })
-hl.bind('Print',                   hl.dsp.exec_cmd('~/.local/bin/hyprscreenshot-satty --region'),               { description = 'Take screenshot' })
+local screenshot = 'hyprscreenshot --notify --output-dir "$HOME/Pictures" --filename "screenshot-%Y-%m-%d_%H:%M:%S"'
+hl.bind('Print',                   hl.dsp.exec_cmd(screenshot),                                      { description = 'Select and annotate screenshot' })
 hl.bind(mainMod .. ' + SHIFT + V', hl.dsp.exec_cmd('~/.local/bin/cliphist_show.sh'),                    { description = 'Open clipboard history' })
 hl.bind(mainMod .. ' + V',         hl.dsp.send_shortcut({ mods = 'CTRL SHIFT', key = 'V' }),            { description = 'Paste' })
 hl.bind(mainMod .. ' + C',         hl.dsp.send_shortcut({ mods = 'CTRL SHIFT', key = 'C' }),            { description = 'Copy' })
@@ -344,7 +345,7 @@ hl.bind(mainMod .. ' + SHIFT + K', hl.dsp.exec_cmd('pkill -RTMIN -x wvkbd-deskin
 
 hl.bind(mainMod .. ' + ALT + I',   hl.dsp.exec_cmd('~/.local/bin/idle-menu',                            { float = true, center = true, stay_focused = true }), { description = 'Toggle hypridle' })
 hl.bind(mainMod .. ' + SHIFT + L', hl.dsp.exec_cmd('~/.local/bin/lock-menu',                            { float = true, center = true, stay_focused = true }), { description = 'Open power menu' })
-hl.bind('SHIFT + Print',           hl.dsp.exec_cmd('~/.local/bin/hyprscreenshot-satty',                      { float = true, center = true, stay_focused = true }), { description = 'Take screenshot' })
+hl.bind('SHIFT + Print',           hl.dsp.exec_cmd(screenshot),                                      { description = 'Select and annotate screenshot' })
 hl.bind('ALT + Print',             hl.dsp.exec_cmd('~/.local/bin/screenrecord-menu',                    { float = true, center = true, stay_focused = true }), { description = 'Take screen recording' })
 hl.bind(mainMod .. ' + SHIFT + P', hl.dsp.exec_cmd('~/.local/bin/power-menu',                           { float = true, center = true, stay_focused = true }), { description = 'Open power mode menu' })
 hl.bind(mainMod .. ' + W',         hl.dsp.exec_cmd('~/.local/bin/layout-menu',                          { float = true, center = true, stay_focused = true }), { description = 'Hyprland layout menu' })
@@ -520,11 +521,6 @@ hl.window_rule({
     match = { class = 'localsend' },
     float = true,
     size = 'monitor_w*0.25 monitor_h*0.5',
-})
-hl.window_rule({
-    name = 'satty',
-    match = { class = 'com.gabm.satty' },
-    float = true,
 })
 hl.window_rule({
     name = 'clocks',

@@ -72,10 +72,3 @@ git -C "$dotfiles_utils_dir" submodule update --init --recursive
 cmake -S "$dotfiles_utils_dir" -B "$dotfiles_utils_dir/build/release" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${HOME}/.local"
 cmake --build "$dotfiles_utils_dir/build/release" --parallel
 cmake --install "$dotfiles_utils_dir/build/release"
-
-# Build and install Hyprland screen picker
-hyprscreenpicker_dir="${HOME}/dev/hyprscreenpicker"
-
-cmake -S "$hyprscreenpicker_dir" -B "$hyprscreenpicker_dir/build/release" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${HOME}/.local"
-cmake --build "$hyprscreenpicker_dir/build/release" --parallel
-cmake --install "$hyprscreenpicker_dir/build/release"

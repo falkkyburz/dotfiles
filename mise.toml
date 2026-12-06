@@ -61,8 +61,7 @@ min_version = "2026.9.2"
 "pacman:wlr-protocols" = "latest"
 "pacman:slurp" = "latest"
 "pacman:grim" = "latest"
-"pacman:dolphin" = "latest"
-"pacman:kio-extras" = "latest"
+"aur:strata-bin" = "latest"
 "pacman:udiskie" = "latest"
 "pacman:btrfs-assistant" = "latest"
 "pacman:samba" = "latest"
@@ -96,8 +95,6 @@ min_version = "2026.9.2"
 "pacman:gimp" = "latest"
 "pacman:fastfetch" = "latest"
 "pacman:obs-studio" = "latest"
-"pacman:zathura" = "latest"
-"pacman:zathura-pdf-poppler" = "latest"
 "pacman:okular" = "latest"
 "pacman:reflector" = "latest"
 "pacman:freecad" = "latest"
@@ -172,7 +169,6 @@ min_version = "2026.9.2"
 "pacman:pkgconf" = "latest"
 "aur:helium-browser-bin" = "latest"
 "aur:localsend" = "latest"
-"pacman:satty" = "latest"
 "aur:can-utils-git" = "latest"
 "aur:xdg-terminal-exec" = "latest"
 "aur:unixcw" = "latest"
@@ -242,7 +238,11 @@ run = "bash tests/bootstrap.sh"
 
 [tasks.update-all]
 description = 'Run full system update'
-run = "yay -Syu --devel --answerclean A --answerdiff N --answeredit N"
+run = """
+sudo -v && exec yay -Syu --devel --noconfirm --sudo sudo --sudoloop \
+  --answerclean None --answerdiff None --answeredit None \
+  --answerupgrade None --noremovemake --norebuild
+"""
 
 # Groups are created before package installation. Membership is assigned
 # to the invoking user by configure.sh (mise requires literal account names).
@@ -268,7 +268,6 @@ login_shell = "/usr/bin/zsh"
 [bootstrap.repos]
 "~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh.git" }
 "~/dev/dotfiles-utils" = { url = "https://github.com/falkkyburz/dotfiles-utils.git" }
-"~/dev/hyprscreenpicker" = { url = "https://github.com/falkkyburz/hyprscreenpicker.git" }
 
 [bootstrap.files."/etc/udev/rules.d/99-serial.rules"]
 source = "system/etc/udev/rules.d/99-serial.rules"
@@ -337,6 +336,15 @@ replace = true
 
 [bootstrap.files."/etc/fonts/conf.d/10-scale-bitmap-fonts.conf"]
 state = "absent"
+
+# Share Docker's iptables forwarding chain so its DROP policy does not
+# override libvirt's guest forwarding rules in a separate nftables table.
+[bootstrap.files."/etc/libvirt/network.conf"]
+source = "system/etc/libvirt/network.conf"
+owner = "root"
+group = "root"
+mode = "0644"
+notify = ["libvirtd"]
 
 [bootstrap.services.nftables]
 state = "stopped"
@@ -555,12 +563,3 @@ run = "mise -E hypr-dev bootstrap repos apply"
 [tasks."repos:personal"]
 description = "Clone personal development repositories using mise"
 run = "mise -E personal bootstrap repos apply"
-
-[tasks."build:hyprscreenpicker"]
-description = "Build the custom picker against the installed Hypr libraries"
-run = [
-  'mise bootstrap repos apply --skip-dirty',
-  'cmake -S "$HOME/dev/hyprscreenpicker" -B "$HOME/dev/hyprscreenpicker/build/release" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local"',
-  'cmake --build "$HOME/dev/hyprscreenpicker/build/release" --parallel',
-  'cmake --install "$HOME/dev/hyprscreenpicker/build/release"',
-]

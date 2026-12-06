@@ -36,25 +36,6 @@ else
 fi
 
 echo
-echo "Building hyprscreenpicker..."
-hyprscreenpicker_dir="${HOME}/dev/hyprscreenpicker"
-
-if [[ ! -e "$hyprscreenpicker_dir" ]]; then
-  git clone https://github.com/falkkyburz/hyprscreenpicker.git "$hyprscreenpicker_dir"
-elif [[ ! -d "$hyprscreenpicker_dir/.git" ]]; then
-  printf 'Error: %s exists but is not a git repository.\n' "$hyprscreenpicker_dir" >&2
-  exit 1
-fi
-
-cmake \
-  -S "$hyprscreenpicker_dir" \
-  -B "$hyprscreenpicker_dir/build/release" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX="${HOME}/.local"
-cmake --build "$hyprscreenpicker_dir/build/release" --parallel
-cmake --install "$hyprscreenpicker_dir/build/release"
-
-echo
 echo "Done. Recommended checks:"
 echo "  ldd /usr/lib/libhyprwire.so.3 | rg hyprutils"
 echo "  hyprctl version"

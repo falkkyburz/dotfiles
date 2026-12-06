@@ -18,20 +18,6 @@ return {
   },
   ---@module 'neo-tree'
   ---@type neotree.Config
-  config = function(_, opts)
-    require('neo-tree').setup(opts)
-    vim.api.nvim_create_autocmd('VimEnter', {
-      group = vim.api.nvim_create_augroup('kickstart-file-sidebar', { clear = true }),
-      callback = function()
-        -- Leave pipes, diff mode, and headless commands alone.
-        if #vim.api.nvim_list_uis() == 0 or vim.o.diff or vim.fn.argc() > 1 then return end
-        if vim.bo.buftype ~= '' then return end
-        local name = vim.api.nvim_buf_get_name(0)
-        local root = vim.fs.root(name ~= '' and name or vim.fn.getcwd(), '.git') or vim.fn.getcwd()
-        require('neo-tree.command').execute({ action = 'show', source = 'filesystem', position = 'left', dir = root })
-      end,
-    })
-  end,
   opts = {
     close_if_last_window = true,
     window = {
