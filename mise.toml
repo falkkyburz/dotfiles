@@ -169,7 +169,7 @@ min_version = "2026.9.2"
 "aur:helium-browser-bin" = "latest"
 "aur:localsend" = "latest"
 "aur:can-utils-git" = "latest"
-"aur:xdg-terminal-exec" = "latest"
+"pacman:xdg-terminal-exec" = "latest"
 "aur:unixcw" = "latest"
 "aur:neovim-git" = "latest"
 "aur:nordvpn-bin" = "latest"
@@ -178,6 +178,7 @@ min_version = "2026.9.2"
 "aur:voxtype-bin" = "latest"
 "aur:sunshine-bin" = "latest"
 "aur:opencode-desktop-bin" = "latest"
+"aur:1password" = "latest"
 
 # Hypr ecosystem packages are maintained through AUR.
 "aur:aquamarine-git" = "latest"
@@ -342,6 +343,13 @@ source = "system/etc/pam.d/login"
 owner = "root"
 group = "root"
 mode = "0644"
+
+# Allow the 1Password desktop app to connect to Helium's browser extension.
+[bootstrap.files."/etc/1password/custom_allowed_browsers"]
+source = "system/etc/1password/custom_allowed_browsers"
+owner = "root"
+group = "root"
+mode = "0755"
 
 [bootstrap.files."/etc/fonts/conf.d/70-no-bitmaps.conf"]
 source = "/usr/share/fontconfig/conf.avail/70-no-bitmaps.conf"
