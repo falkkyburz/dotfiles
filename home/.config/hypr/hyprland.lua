@@ -137,9 +137,10 @@ hl.config({
             render_power = 3,
             color = 'rgba(1a1a1aee)',
         },
-
+        dim_special = 0.0,
         blur = {
             enabled = true,
+            special = true,
             size = 3,
             passes = 1,
             vibrancy = 0.1696,
@@ -311,8 +312,8 @@ hl.bind(
     hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"),
     { description = 'Close hyprland' }
 )
-hl.bind(mainMod .. ' + SHIFT + E', hl.dsp.exec_cmd('strata'),                                           { description = 'Open file explorer' })
-hl.bind(mainMod .. ' + E',         hl.dsp.exec_cmd('kitty --class kitty_ranger --directory "$(~/.local/bin/terminal-cwd.sh)" ranger', {float = true, center = true, size = { "(monitor_w*0.75)", "(monitor_h*0.75)" }, stay_focused = true}), { description = 'Open Ranger file manager' })
+hl.bind(mainMod .. ' + E',         hl.dsp.exec_cmd('strata'),                                           { description = 'Open file explorer' })
+hl.bind(mainMod .. ' + SHIFT + E', hl.dsp.exec_cmd('kitty --class kitty_ranger --directory "$(~/.local/bin/terminal-cwd.sh)" ranger', {float = true, center = true, size = { "(monitor_w*0.75)", "(monitor_h*0.75)" }, stay_focused = true}), { description = 'Open Ranger file manager' })
 hl.bind(mainMod .. ' + D',         hl.dsp.exec_cmd('~/.local/bin/dark-mode.sh'),                        { description = 'Toggle dark/light mode' })
 hl.bind(mainMod .. ' + SHIFT + D', function()
     hl.config({ debug = { overlay = not hl.get_config('debug:overlay') } })

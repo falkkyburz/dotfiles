@@ -262,6 +262,13 @@ start_hypr_events() {
 }
 
 cleanup() {
+  if [[ -n "${system_dbus_pid:-}" ]]; then
+    kill "$system_dbus_pid" 2>/dev/null || true
+  fi
+  if [[ -n "${system_dbus_fd:-}" ]]; then
+    exec {system_dbus_fd}>&- 2>/dev/null || true
+  fi
+
   if [[ -n "${hypr_event_pid:-}" ]]; then
     kill "$hypr_event_pid" 2>/dev/null || true
   fi
@@ -279,11 +286,79 @@ cleanup() {
   fi
 }
 
+# UDisks, power-profiles-daemon and NetworkManager publish system-bus changes.
+# Subscribe before taking the initial snapshots so startup changes are queued.
+system_dbus_partial=''
+usb_dirty=0
+pwr_dirty=0
+net_dirty=0
+
+handle_system_dbus_event() {
+  local line="$1"
+  case "$line" in
+    signal*'path=/org/freedesktop/NetworkManager;'*|signal*'path=/org/freedesktop/NetworkManager/'*|'   string "org.freedesktop.NetworkManager"')
+      net_dirty=1 ;;
+    signal*'path=/org/freedesktop/UDisks2;'*|signal*'path=/org/freedesktop/UDisks2/'*)
+      usb_dirty=1 ;;
+    signal*'path=/net/hadess/PowerProfiles;'*|signal*'path=/org/freedesktop/UPower/PowerProfiles;'*)
+      pwr_dirty=1 ;;
+    '   string "org.freedesktop.UDisks2"')
+      usb_dirty=1 ;;
+    '   string "net.hadess.PowerProfiles"'|'   string "org.freedesktop.UPower.PowerProfiles"')
+      pwr_dirty=1 ;;
+    signal*'interface=org.freedesktop.DBus; member=NameAcquired')
+      # Take another snapshot after subscription to close the startup race.
+      usb_dirty=1
+      pwr_dirty=1
+      net_dirty=1 ;;
+  esac
+  return 0
+}
+
+read_system_dbus_events() {
+  local line i
+  for ((i = 0; i < 200; i++)); do
+    line=''
+    if IFS= read -r -t 0.001 -u "$system_dbus_fd" line; then
+      handle_system_dbus_event "$system_dbus_partial$line"
+      system_dbus_partial=''
+    else
+      system_dbus_partial+="$line"
+      break
+    fi
+  done
+}
+
+start_system_dbus_monitor() {
+  local dir
+  command -v dbus-monitor >/dev/null 2>&1 || return 1
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/run-minibar-system.XXXXXX")" || return 1
+  if ! mkfifo "$dir/events"; then
+    rmdir "$dir"
+    return 1
+  fi
+  exec {system_dbus_fd}<>"$dir/events"
+  rm -f "$dir/events"
+  rmdir "$dir"
+
+  dbus-monitor --system \
+    "type='signal',path_namespace='/org/freedesktop/NetworkManager'" \
+    "type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.NetworkManager'" \
+    "type='signal',path_namespace='/org/freedesktop/UDisks2'" \
+    "type='signal',path='/net/hadess/PowerProfiles',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'" \
+    "type='signal',path='/org/freedesktop/UPower/PowerProfiles',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged'" \
+    "type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.UDisks2'" \
+    "type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='net.hadess.PowerProfiles'" \
+    "type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.UPower.PowerProfiles'" \
+    >&$system_dbus_fd &
+  system_dbus_pid=$!
+}
+
 ws_label() {
   local id="${1:-?}"
   [[ "$id" =~ ^-?[0-9]+$ ]] || id='?'
 
-  printf '[%s]' "$(sanitize "$id")"
+  printf '[%s]' "$id"
 }
 
 layout_icon() {
@@ -309,7 +384,7 @@ mem() {
   done < /proc/meminfo
 
   if ((total <= 0)); then
-    printf '󰘚 %s%%' "$(sanitize '?')"
+    printf '󰘚 ?%%'
     return
   fi
 
@@ -318,11 +393,11 @@ mem() {
   raw="$pct"
 
   if ((pct > 75)); then
-    printf '󰘚 %s%%' "$(markup "$c_red" "$raw")"
+    printf '󰘚 <span foreground="%s">%s</span>%%' "$c_red" "$raw"
     return
   fi
 
-  printf '󰘚 %s%%' "$(sanitize "$raw")"
+  printf '󰘚 %s%%' "$raw"
 }
 
 bat() {
@@ -331,16 +406,17 @@ bat() {
     [[ -d "$b" ]] || continue
     read -r cap < "$b/capacity" || continue
     read -r status < "$b/status" || status='Unknown'
+    [[ "$cap" =~ ^[0-9]+$ ]] || cap=0
     icon="$(battery_icon "$status" "$cap")"
     if [[ "$cap" =~ ^[0-9]+$ ]] && ((cap < 10)); then
-      printf '%s %s%%' "$(markup "$c_red" "$icon")" "$(sanitize "$cap")"
+      printf '<span foreground="%s">%s</span> %s%%' "$c_red" "$icon" "$cap"
       return
     fi
-    printf '%s %s%%' "$icon" "$(sanitize "$cap")"
+    printf '%s %s%%' "$icon" "$cap"
     return
   done
 
-  printf '󰁹 %s' "$(sanitize 'n/a')"
+  printf '󰁹 n/a'
 }
 
 pow() {
@@ -562,7 +638,9 @@ bt() {
 }
 
 usb_drive() {
-  udiskie-info -a -o '{is_external}|{is_filesystem}|{is_drive}' 2>/dev/null |
+  local info
+  info="$(udiskie-info -a -o '{is_external}|{is_filesystem}|{is_drive}' 2>/dev/null)" || return 1
+  printf '%s\n' "$info" |
     awk -F'|' '$1 == "True" && ($2 == "True" || $3 == "True") { found = 1 } END { exit !found }' || return 0
   printf '󱊞 '
 }
@@ -576,18 +654,59 @@ nordvpn_connected() {
          END { exit !connected }'
 }
 
+net_valid=0
+net_icon=''
+net_text=''
+net_wireguard=0
+nordvpn_active=0
+
+clear_net() {
+  net_valid=0
+  net_s=''
+  net_iface=''
+  net_icon=''
+  net_text=''
+  net_wireguard=0
+  br_s=''
+  iface=''
+  brt=0
+}
+
+format_net() {
+  (( net_valid )) || return 0
+  if [[ -n "$net_iface" ]] && (( net_wireguard || nordvpn_active )); then
+    printf -v net_s '%s 󰦝 %s' "$net_icon" "$net_text"
+  else
+    printf -v net_s '%s %s' "$net_icon" "$net_text"
+  fi
+}
+
+refresh_nordvpn() {
+  nordvpn_active=0
+  if nordvpn_connected; then
+    nordvpn_active=1
+  fi
+  format_net
+}
+
 net() {
-  local net_type conn ip dev vpn sig='' icon text
-  IFS='|' read -r net_type conn ip dev vpn < <(nmcli_net_state)
+  local net_type conn ip dev vpn state sig='' icon text
+  state="$(nmcli_net_state)" || return 1
+  IFS='|' read -r net_type conn ip dev vpn <<< "$state"
+  net_valid=1
+  net_wireguard=${vpn:-0}
   net_iface="$dev"
 
   if [[ -z "${net_type:-}" ]]; then
-    net_s="$(printf '%s %s' "$(markup "$c_red" '󰤭')" 'offline')"
+    net_icon="$(markup "$c_red" '󰤭')"
+    net_text=offline
+    br_s=''
+    format_net
     return
   fi
 
   if [[ "$net_type" == 'wifi' ]]; then
-    sig="$(nmcli -t -f IN-USE,SIGNAL dev wifi list ifname "$dev" --rescan no 2>/dev/null | awk -F: '$1=="*"{print $2; exit}')"
+    sig="$(nmcli -t -f IN-USE,SIGNAL dev wifi list ifname "$dev" --rescan no 2>/dev/null | awk -F: '$1=="*"{print $2; exit}')" || return 1
     icon='󰤮'
     if [[ "$sig" =~ ^[0-9]+$ ]]; then
       ((sig < 20)) && icon='󰤯'
@@ -606,25 +725,21 @@ net() {
   fi
 
   text="$(sanitize "$(short "$text" 24)")"
-  if [[ "${vpn:-0}" == '1' ]] || nordvpn_connected; then
-    net_s="$(printf '%s 󰦝 %s' "$icon" "$text")"
-    return
-  fi
-
-  net_s="$(printf '%s %s' "$icon" "$text")"
+  net_icon="$icon"
+  net_text="$text"
+  format_net
 }
 
 cpu_label() {
   local raw="${1:-?}"
-  local safe
-  safe="$(sanitize "$raw")"
+  [[ "$raw" =~ ^[0-9]+$ ]] || raw='?'
 
   if [[ "$raw" =~ ^[0-9]+$ ]] && ((raw > 95)); then
-    printf '󰍛 %s%%' "$(markup "$c_red" "$safe")"
+    printf '󰍛 <span foreground="%s">%s</span>%%' "$c_red" "$raw"
     return 0
   fi
 
-  printf '󰍛 %2s%%' "$safe"
+  printf '󰍛 %2s%%' "$raw"
 }
 
 pt=0
@@ -717,14 +832,16 @@ br() {
   if ((brt == 0)); then
     rxb=$(< /sys/class/net/$iface/statistics/rx_bytes)
     txb=$(< /sys/class/net/$iface/statistics/tx_bytes)
-    brt=$(date +%s%3N)
+    brt=${EPOCHREALTIME/./}
+    brt=$((brt / 1000))
     br_s='󰜮0 󰜷0'
     return 0
   fi
 
   rxb_now=$(< /sys/class/net/$iface/statistics/rx_bytes)
   txb_now=$(< /sys/class/net/$iface/statistics/tx_bytes)
-  tnow=$(date +%s%3N)
+  tnow=${EPOCHREALTIME/./}
+  tnow=$((tnow / 1000))
   dt_ms=$((tnow-brt))
   dt_ms=$((dt_ms > 0 ? dt_ms : 1))
   brt=$tnow
@@ -748,11 +865,12 @@ br() {
 
 pwr() {
   local profile
-  profile="$(powerprofilesctl get 2>/dev/null)" || return 0
+  profile="$(powerprofilesctl get 2>/dev/null)" || return 1
   case "$profile" in
     power-saver) printf '󰾆 ' ;;
     performance) printf '󰓅 ' ;;
-    *) return 0 ;;
+    balanced) return 0 ;;
+    *) return 1 ;;
   esac
 }
 
@@ -769,8 +887,19 @@ media() {
 }
 
 clock() {
-  printf ' %s  %s' "$(sanitize "$(date '+%a %Y-%m-%d')")" "$(sanitize "$(date '+%H:%M')")"
+  local text
+  printf -v text ' %(%a %Y-%m-%d)T  %(%H:%M)T' "${1:--1}" "${1:--1}"
+  sanitize "$text"
+}
 
+# Cache escaped monitor text until the compositor state changes.
+prepare_monitor_rows() {
+  local mon visible ws_id layout title
+  monitor_rows=''
+  while IFS=$'\t' read -r mon visible ws_id layout title; do
+    [[ -n "$mon" ]] || continue
+    monitor_rows+="$(sanitize "$mon")$field_sep$visible$field_sep$(ws_label "$ws_id")$field_sep$(layout_icon "$layout")$field_sep$(sanitize "$(short "$title" 40)")"$'\n'
+  done <<< "$bar_state"
 }
 
 emit_for_monitors() {
@@ -789,13 +918,12 @@ emit_for_monitors() {
     return
   fi
 
-  while IFS=$'\t' read -r mon visible ws_id layout title_s; do
+  while IFS="$field_sep" read -r mon visible ws_id layout title_s; do
     [[ -n "$mon" ]] || continue
-    title_s="$(sanitize "$(short "$title_s" 40)")"
-    left="$(join_nonempty "$error_flag" "$(ws_label "$ws_id")" "$title_s" "$med_s")"
-    right="$(join_nonempty "$pwr_s" "$usb_s" "$idle_s" "$(layout_icon "$layout")" "$cpu_s" "$gpu_s" "$mem_s" "$br_s" "$net_s" "$bt_s" "$vol_s" "$pow_s" "$bat_s")"
+    left="$(join_nonempty "$error_flag" "$ws_id" "$title_s" "$med_s")"
+    right="$(join_nonempty "$pwr_s" "$usb_s" "$idle_s" "$layout" "$cpu_s" "$gpu_s" "$mem_s" "$br_s" "$net_s" "$bt_s" "$vol_s" "$pow_s" "$bat_s")"
     printf '%s%s%s%s%s%s%s\n' \
-      "output=$(sanitize "$mon") visible=$visible" \
+      "output=$mon visible=$visible" \
       "$field_sep" \
       "$left" \
       "$field_sep" \
@@ -808,17 +936,36 @@ emit_for_monitors() {
 trap cleanup EXIT INT TERM
 
 bar_state=''
+monitor_rows=''
+system_dbus_events=0
+if start_system_dbus_monitor; then
+  system_dbus_events=1
+else
+  printf 'minibar: USB, power-profile and network monitoring unavailable; symbols hidden\n' >&2
+fi
 idle_dbus_events=0
 if start_idle_dbus_monitor; then
   idle_dbus_events=1
 fi
 mem_s="$(mem)"
-net
+clear_net
+if (( system_dbus_events )); then
+  net || clear_net
+  if (( net_valid )) && [[ -n "$net_iface" ]]; then
+    refresh_nordvpn
+  fi
+fi
 bt_s="$(bt)"
-usb_s="$(usb_drive)"
+usb_s=''
+if (( system_dbus_events )); then
+  usb_s="$(usb_drive)" || usb_s=''
+fi
 bat_s="$(bat)"
 pow_s="$(pow)"
-pwr_s="$(pwr)"
+pwr_s=''
+if (( system_dbus_events )); then
+  pwr_s="$(pwr)" || pwr_s=''
+fi
 vol_s="$(vol)"
 idle_s="$(idle_inhibit)"
 tim_s="$(clock)"
@@ -826,15 +973,16 @@ med_s="$(media)"
 cpu
 br
 
-net_every=15
-bat_every=5
+nordvpn_every=15
+next_nordvpn=$((EPOCHSECONDS + nordvpn_every))
+bat_every=30
 pow_every=1
-pwr_every=5
 vol_every=1
 idle_every=1
-bt_every=5
-usb_every=5
+bt_every=10
 hypr_poll_every=5
+media_every=2
+next_media=0
 next_net=0
 next_bat=0
 next_pow=0
@@ -863,8 +1011,22 @@ start_gpu
 while true; do
   redraw=$first_redraw
   first_redraw=0
-  now="$(date +%s)"
-  ntim="$(clock)"
+  now=$EPOCHSECONDS
+
+  if (( system_dbus_events )); then
+    read_system_dbus_events
+    if ! kill -0 "$system_dbus_pid" 2>/dev/null; then
+      system_dbus_events=0
+      usb_dirty=0
+      pwr_dirty=0
+      net_dirty=0
+      clear_net
+      usb_s=''
+      pwr_s=''
+      redraw=1
+      printf 'minibar: USB, power-profile and network monitor stopped; symbols hidden\n' >&2
+    fi
+  fi
 
   if (( idle_dbus_events )); then
     if ! kill -0 "$idle_dbus_monitor_pid" 2>/dev/null; then
@@ -904,6 +1066,7 @@ while true; do
     new_bar_state="$(monitor_bar_state)"
     if [[ "$new_bar_state" != "$bar_state" ]]; then
       bar_state="$new_bar_state"
+      prepare_monitor_rows
       redraw=1
     fi
     hypr_dirty=0
@@ -915,20 +1078,38 @@ while true; do
     gpu
     br
     mem_s="$(mem)"
-    med_s="$(media)"
     redraw=1
   fi
 
-  if [[ "$ntim" != "$tim_s" ]]; then
-    tim_s="$ntim"
+  if [[ "${last_minute:-}" != "$((now / 60))" ]]; then
+    last_minute=$((now / 60))
+    tim_s="$(clock "$now")"
     redraw=1
   fi
 
-  if (( now >= next_net )); then
-    prev_net_s="$net_s"
-    net
-    [[ "$net_s" != "$prev_net_s" ]] && redraw=1
-    next_net=$((now + net_every))
+  if (( now >= next_media )); then
+    nmed="$(media)"
+    [[ "$nmed" != "$med_s" ]] && redraw=1
+    med_s="$nmed"
+    next_media=$((now + media_every))
+  fi
+
+  if (( net_dirty && now >= next_net )); then
+    net_dirty=0
+    net || clear_net
+    redraw=1
+    next_net=$((now + 1))
+  fi
+
+  # NordWhisper status is not supplied by NetworkManager. Query only the VPN
+  # daemon on this timer; never refresh NetworkManager as a side effect.
+  if (( now >= next_nordvpn )); then
+    if (( net_valid )) && [[ -n "$net_iface" ]]; then
+      prev_net_s="$net_s"
+      refresh_nordvpn
+      [[ "$net_s" != "$prev_net_s" ]] && redraw=1
+    fi
+    next_nordvpn=$((now + nordvpn_every))
   fi
 
   if (( now >= next_bt )); then
@@ -938,11 +1119,13 @@ while true; do
     next_bt=$((now + bt_every))
   fi
 
-  if (( now >= next_usb )); then
-    nusb="$(usb_drive)"
+  # Coalesce bursts of device/property events into at most one query per second.
+  if (( usb_dirty && now >= next_usb )); then
+    usb_dirty=0
+    nusb="$(usb_drive)" || nusb=''
     [[ "$nusb" != "$usb_s" ]] && redraw=1
     usb_s="$nusb"
-    next_usb=$((now + usb_every))
+    next_usb=$((now + 1))
   fi
 
   if (( now >= next_bat )); then
@@ -959,11 +1142,12 @@ while true; do
     next_pow=$((now + pow_every))
   fi
 
-  if (( now >= next_pwr )); then
-    npwr="$(pwr)"
+  if (( pwr_dirty && now >= next_pwr )); then
+    pwr_dirty=0
+    npwr="$(pwr)" || npwr=''
     [[ "$npwr" != "$pwr_s" ]] && redraw=1
     pwr_s="$npwr"
-    next_pwr=$((now + pwr_every))
+    next_pwr=$((now + 1))
   fi
 
   if (( now >= next_vol )); then
@@ -981,10 +1165,24 @@ while true; do
   fi
 
   if (( ${redraw:-1} )); then
-    emit_for_monitors "$bar_state"
+    payload="$(emit_for_monitors "$monitor_rows")"
+    if [[ "$payload" != "${last_payload:-}" ]]; then
+      printf '%s\n' "$payload"
+      last_payload="$payload"
+    fi
     redraw=0
   fi
 
-  sleep 0.15
+  # Wait on compositor events directly instead of spawning sleep every tick.
+  if (( hypr_socket_events )); then
+    hypr_event=''
+    if IFS= read -r -t 0.15 -u "$hypr_event_fd" hypr_event; then
+      if is_hypr_bar_event "$hypr_event"; then
+        hypr_dirty=1
+      fi
+    fi
+  else
+    sleep 0.15
+  fi
 done
 } | minibar "$@"

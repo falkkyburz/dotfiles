@@ -30,6 +30,7 @@ x-scheme-handler/rpi-imager=com.raspberrypi.rpi-imager-uri-handler.desktop
 application/octet-stream=org.neovim.nvim.desktop
 video/matroska=mpv.desktop
 x-scheme-handler/mailto=helium.desktop
+x-scheme-handler/opencode=ai.opencode.desktop.desktop
 
 [Added Associations]
 text/csv=org.neovim.nvim.desktop;libreoffice-calc.desktop;
@@ -38,3 +39,4 @@ application/json=dev.zed.Zed-Preview.desktop;
 application/xml=dev.zed.Zed-Preview.desktop;
 application/octet-stream=org.neovim.nvim.desktop;
 video/matroska=mpv.desktop;
+x-scheme-handler/opencode=ai.opencode.desktop.desktop;

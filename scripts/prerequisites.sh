@@ -6,7 +6,11 @@ if ((EUID == 0)) || [[ ! -f /etc/arch-release || $(uname -m) != x86_64 ]]; then
   exit 1
 fi
 # A full upgrade avoids partial upgrades when adding packages on a fresh machine.
-sudo pacman -Syu --needed --noconfirm git base-devel curl
+# Select graphics userspace drivers explicitly, before other packages can pull
+# in an arbitrary Vulkan provider. --needed makes repeated bootstrap runs safe.
+hardware_packages=$(bash "$(dirname -- "${BASH_SOURCE[0]}")/hardware-packages.sh")
+mapfile -t hardware_packages <<< "$hardware_packages"
+sudo pacman -Syu --needed --noconfirm git base-devel curl "${hardware_packages[@]}"
 
 if ! command -v yay >/dev/null 2>&1 && ! command -v paru >/dev/null 2>&1; then
   build_dir=$(mktemp -d)

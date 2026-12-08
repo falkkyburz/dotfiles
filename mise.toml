@@ -87,7 +87,7 @@ min_version = "2026.9.2"
 "pacman:sof-firmware" = "latest"
 "pacman:mpv" = "latest"
 "pacman:audacity" = "latest"
-"pacman:intel-media-driver" = "latest"
+# Vendor-specific graphics packages are selected by scripts/prerequisites.sh.
 "pacman:libva-utils" = "latest"
 "pacman:libreoffice-fresh" = "latest"
 "pacman:octave" = "latest"
@@ -159,7 +159,6 @@ min_version = "2026.9.2"
 "pacman:dnsmasq" = "latest"
 "pacman:virt-viewer" = "latest"
 "pacman:nftables" = "latest"
-"pacman:mise" = "latest"
 "pacman:curl" = "latest"
 "pacman:libcap" = "latest"
 "pacman:wtype" = "latest"
@@ -178,6 +177,7 @@ min_version = "2026.9.2"
 "aur:wvkbd-git" = "latest"
 "aur:voxtype-bin" = "latest"
 "aur:sunshine-bin" = "latest"
+"aur:opencode-desktop-bin" = "latest"
 
 # Hypr ecosystem packages are maintained through AUR.
 "aur:aquamarine-git" = "latest"
@@ -242,6 +242,22 @@ run = """
 sudo -v && exec yay -Syu --devel --noconfirm --sudo sudo --sudoloop \
   --answerclean None --answerdiff None --answeredit None \
   --answerupgrade None --noremovemake --norebuild
+"""
+
+[tasks."update:hypr"]
+description = "Update all Hyprland ecosystem -git packages with an incremental rebuild"
+run = """
+sudo -v && exec yay -S --devel --rebuild --noconfirm --sudo sudo --sudoloop \
+  --answerclean None --answerdiff None --answeredit None \
+  --answerupgrade None --noremovemake \
+  aquamarine-git hyprcursor-git hyprgraphics-git hypridle-git hyprland-git \
+  hyprland-guiutils-git hyprland-meta-git hyprland-protocols-git \
+  hyprland-qt-support-git hyprlang-git hyprlauncher-git hyprlock-git \
+  hyprpaper-git hyprpicker-git hyprpm-git hyprpolkitagent-git \
+  hyprpwcenter-git hyprqt6engine-git hyprscreenshot-git hyprshutdown-git \
+  hyprsunset-git hyprsysteminfo-git hyprtoolkit-git hyprutils-git \
+  hyprwayland-scanner-git hyprwire-git udis86-git \
+  xdg-desktop-portal-hyprland-git
 """
 
 # Groups are created before package installation. Membership is assigned
