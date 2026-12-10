@@ -39,4 +39,3 @@ application/json=dev.zed.Zed-Preview.desktop;
 application/xml=dev.zed.Zed-Preview.desktop;
 application/octet-stream=org.neovim.nvim.desktop;
 video/matroska=mpv.desktop;
-x-scheme-handler/opencode=ai.opencode.desktop.desktop;

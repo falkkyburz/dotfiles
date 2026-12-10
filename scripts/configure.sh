@@ -44,9 +44,16 @@ fi
 # Make development directory
 install -d -m 0755 "${HOME}/dev"
 
-# Configure Voxtype and download the configured model if it is missing
-if command -v voxtype >/dev/null 2>&1; then
-  voxtype setup --download
+# Configure Hex dictation. Force GPU (Vulkan) transcription: Auto may settle on
+# the CPU for a slow integrated GPU, while gpu always loads the model on it.
+# The model itself downloads on Hex's first run.
+if command -v hex >/dev/null 2>&1; then
+  hex settings set transcription_device gpu || \
+    printf 'Warning: failed to force GPU transcription for Hex\n' >&2
+
+  if ! grep -qi vulkan < <(hex model devices 2>/dev/null); then
+    printf 'Warning: Hex found no Vulkan compute device; GPU transcription is unavailable\n' >&2
+  fi
 fi
 
 fc-cache -f

@@ -48,7 +48,7 @@ main() {
     pipewire.service
     pipewire-pulse.service
     wireplumber.service
-    voxtype.service
+    hex.service
     app-dev.lizardbyte.app.Sunshine.service
   )
 

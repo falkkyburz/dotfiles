@@ -415,8 +415,9 @@ hl.bind('XF86AudioPrev',  hl.dsp.exec_cmd('playerctl previous'),   { locked = tr
 hl.bind('SUPER + Equal', hl.dsp.window.resize({ x = 40, y = 40, relative = true }),   { description = 'Stretch active window' })
 hl.bind('SUPER + Minus', hl.dsp.window.resize({ x = -40, y = -40, relative = true }), { description = 'Contract active window' })
 
-hl.bind(mainMod .. ' + Z', hl.dsp.exec_cmd('voxtype record start'), { description = 'Start voxtype'})
-hl.bind(mainMod .. ' + Z', hl.dsp.exec_cmd('voxtype record stop'), { release = true, description = 'Start voxtype'})
+-- Alt leaks to the focused app on Hyprland; Electron apps such as OpenCode
+-- desktop then focus their menu bar on the lone Alt press and steal the paste.
+hl.bind('CTRL + Space', hl.dsp.global('anomaly.hex:dictation'), { description = 'Dictate with Hex'})
 
 hl.bind(mainMod .. ' + Period', hl.dsp.exec_cmd('kitty --class kitty_nvim --hold nvim'), { description = 'Open file Neovim' })
 
