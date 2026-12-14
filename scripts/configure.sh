@@ -56,6 +56,16 @@ if command -v hex >/dev/null 2>&1; then
   fi
 fi
 
+# hypr-rdp reads its login password from a user-only file outside the dotfiles
+# repository. Generate it on first bootstrap and print it once.
+hypr_rdp_dir="${HOME}/.local/share/hypr-rdp"
+hypr_rdp_password="${hypr_rdp_dir}/password"
+if [[ ! -s "$hypr_rdp_password" ]]; then
+  install -d -m 0700 "$hypr_rdp_dir"
+  (umask 077 && openssl rand -hex 16 >"$hypr_rdp_password")
+  printf 'Generated hypr-rdp password: %s\n' "$(cat "$hypr_rdp_password")"
+fi
+
 fc-cache -f
 
 # Configure Windows VM

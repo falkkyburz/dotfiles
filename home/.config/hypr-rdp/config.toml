@@ -1,0 +1,20 @@
+# hypr-rdp configuration. CLI arguments override these values.
+# Keep the password outside this repository; scripts/configure.sh creates it.
+bind = "0.0.0.0:3389"
+username = "falk"
+password_file = "/home/falk/.local/share/hypr-rdp/password"
+
+fps = 60
+bitrate = 20000000
+audio_mode = "redirect"
+
+# Without `output`, hypr-rdp creates a client-sized headless output.
+# output = "eDP-1"
+# resolution = "2560x1440"
+# scale = 1.0
+
+# Move the current workspaces onto the RDP output and disable all physical
+# monitors while a remote session is active. The captured headless output is
+# left alone, so the RDP stream is not interrupted.
+on_session_start = "$HOME/.local/bin/hypr-rdp-session start"
+on_session_end = "$HOME/.local/bin/hypr-rdp-session end"

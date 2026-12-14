@@ -221,7 +221,7 @@ local function toggle_terminal()
 	end
 	vim.cmd("startinsert")
 end
-vim.keymap.set("n", "<leader>tt", toggle_terminal, { desc = "Toggle terminal" })
+vim.keymap.set("n", "<leader>k", toggle_terminal, { desc = "Toggle terminal" })
 vim.keymap.set({ "n", "t" }, "<C-\\>", toggle_terminal, { desc = "Toggle terminal" })
 
 -- Buffers / Files
@@ -338,6 +338,11 @@ vim.keymap.set("n", "<leader>bq", "<cmd>bp | bd #<CR>", {
 vim.keymap.set("n", "<leader>td", function()
 	vim.diagnostic.enable(not vim.diagnostic.is_enabled())
 end, { desc = "[T]oggle [D]iagnostics" })
+
+-- Show/hide the buffer tabline at the top of the screen.
+vim.keymap.set("n", "<leader>l", function()
+	vim.o.showtabline = vim.o.showtabline == 0 and 2 or 0
+end, { desc = "Toggle buffer tabline" })
 
 -- }}}
 
@@ -672,6 +677,7 @@ require("lazy").setup({
 
 			-- Document existing key chains
 			spec = {
+				{ "<leader>b", group = "[B]uffer" },
 				{ "<leader>c", group = "[C]/C++", mode = { "n", "v" } },
 				{ "<leader>d", group = "[D]ebug/diagnostics", mode = { "n", "v" } },
 				{ "<leader>s", group = "[S]earch", mode = { "n", "v" } },
@@ -1335,6 +1341,32 @@ require("lazy").setup({
 			-- ... and there is more!
 			--  Check out: https://github.com/nvim-mini/mini.nvim
 		end,
+	},
+
+	{ -- Tabs for open buffers at the top of the screen.
+		"akinsho/bufferline.nvim",
+		version = "*",
+		dependencies = { "nvim-tree/nvim-web-devicons" },
+		event = "VeryLazy",
+		opts = {
+			options = {
+				mode = "buffers",
+				diagnostics = "nvim_lsp",
+				separator_style = "thin",
+				show_close_icon = false,
+				-- Manage visibility ourselves via <leader>bb instead of letting
+				-- bufferline hide/show when the number of buffers changes.
+				auto_toggle_bufferline = false,
+				offsets = {
+					{
+						filetype = "neo-tree",
+						text = "Files",
+						text_align = "left",
+						separator = true,
+					},
+				},
+			},
+		},
 	},
 
 	{ -- Highlight, edit, and navigate code

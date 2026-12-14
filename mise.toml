@@ -3,8 +3,10 @@ min_version = "2026.9.2"
 [dotfiles]
 "~/.config" = { source = "home/.config", mode = "symlink-each" }
 "~/.local/bin" = { source = "home/.local/bin", mode = "symlink-each", exclude = ["__pycache__"] }
-"~/.local/share" = { source = "home/.local/share", mode = "symlink-each", exclude = ["windows-docker"] }
+"~/.local/share" = { source = "home/.local/share", mode = "symlink-each", exclude = ["windows-docker", "dbus-1"] }
 "~/.local/share/windows-docker/compose.yml" = { source = "home/.local/share/windows-docker/compose.yml", mode = "copy" }
+# dbus-broker ignores symlinked service files, so this one must be copied.
+"~/.local/share/dbus-1/services/org.freedesktop.secrets.service" = { source = "home/.local/share/dbus-1/services/org.freedesktop.secrets.service", mode = "copy" }
 "~/.zshrc" = { source = "home/.zshrc", mode = "symlink" }
 "~/.npmrc" = { source = "home/.npmrc", mode = "symlink" }
 
@@ -177,7 +179,7 @@ min_version = "2026.9.2"
 "aur:ttf-noto-emoji-monochrome" = "latest"
 "aur:wvkbd-git" = "latest"
 "aur:hex-bin" = "latest"
-"aur:sunshine-bin" = "latest"
+"aur:hypr-rdp" = "latest"
 "aur:opencode-desktop-bin" = "latest"
 "aur:1password" = "latest"
 
@@ -421,128 +423,23 @@ port = 22
 action = "allow"
 
 [[bootstrap.linux.firewall.rules]]
-name = "sunshine-0-tcp-47984"
+name = "rdp-0-tcp-3389"
 protocol = "tcp"
-port = 47984
+port = 3389
 source = "10.0.0.0/8"
 action = "allow"
 
 [[bootstrap.linux.firewall.rules]]
-name = "sunshine-0-tcp-47989"
+name = "rdp-1-tcp-3389"
 protocol = "tcp"
-port = 47989
-source = "10.0.0.0/8"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-0-tcp-48010"
-protocol = "tcp"
-port = 48010
-source = "10.0.0.0/8"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-0-udp-47998-48000"
-protocol = "udp"
-port = "47998-48000"
-source = "10.0.0.0/8"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-0-udp-48002"
-protocol = "udp"
-port = 48002
-source = "10.0.0.0/8"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-0-udp-48010"
-protocol = "udp"
-port = 48010
-source = "10.0.0.0/8"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-1-tcp-47984"
-protocol = "tcp"
-port = 47984
+port = 3389
 source = "172.16.0.0/12"
 action = "allow"
 
 [[bootstrap.linux.firewall.rules]]
-name = "sunshine-1-tcp-47989"
+name = "rdp-2-tcp-3389"
 protocol = "tcp"
-port = 47989
-source = "172.16.0.0/12"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-1-tcp-48010"
-protocol = "tcp"
-port = 48010
-source = "172.16.0.0/12"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-1-udp-47998-48000"
-protocol = "udp"
-port = "47998-48000"
-source = "172.16.0.0/12"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-1-udp-48002"
-protocol = "udp"
-port = 48002
-source = "172.16.0.0/12"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-1-udp-48010"
-protocol = "udp"
-port = 48010
-source = "172.16.0.0/12"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-2-tcp-47984"
-protocol = "tcp"
-port = 47984
-source = "192.168.0.0/16"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-2-tcp-47989"
-protocol = "tcp"
-port = 47989
-source = "192.168.0.0/16"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-2-tcp-48010"
-protocol = "tcp"
-port = 48010
-source = "192.168.0.0/16"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-2-udp-47998-48000"
-protocol = "udp"
-port = "47998-48000"
-source = "192.168.0.0/16"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-2-udp-48002"
-protocol = "udp"
-port = 48002
-source = "192.168.0.0/16"
-action = "allow"
-
-[[bootstrap.linux.firewall.rules]]
-name = "sunshine-2-udp-48010"
-protocol = "udp"
-port = 48010
+port = 3389
 source = "192.168.0.0/16"
 action = "allow"
 

@@ -1,0 +1,16 @@
+[Unit]
+Description=Native RDP server for Hyprland
+Documentation=https://github.com/MuNeNICK/hypr-rdp
+After=hyprland-session.target
+PartOf=hyprland-session.target
+
+[Service]
+Type=simple
+# Let the session environment be imported into the systemd user manager.
+ExecStartPre=/bin/sleep 2
+ExecStart=/usr/bin/hypr-rdp
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=hyprland-session.target

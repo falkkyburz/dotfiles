@@ -11,6 +11,12 @@ if [[ ! -f /etc/arch-release || $(uname -m) != x86_64 ]] || ! command -v pacman 
   exit 1
 fi
 
+# Select the laptop overlay for both previews and installs.
+if [[ -z ${MISE_ENV:-} && -r /sys/class/dmi/id/product_version &&
+      $(</sys/class/dmi/id/product_version) == 'ThinkPad T14s Gen 2i' ]]; then
+  export MISE_ENV=t14s
+fi
+
 # A preview never installs or upgrades anything. Install a supported mise first.
 for argument in "$@"; do
   if [[ "$argument" == --dry-run || "$argument" == -n ]]; then
@@ -37,4 +43,7 @@ fi
 
 # Both packages own /usr/bin/mise; never depend on a separate upstream binary.
 /usr/bin/mise trust "$PWD/mise.toml"
+if [[ ${MISE_ENV:-} == t14s ]]; then
+  /usr/bin/mise trust "$PWD/mise.t14s.toml"
+fi
 exec /usr/bin/mise bootstrap "$@"

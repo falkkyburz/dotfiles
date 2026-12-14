@@ -441,6 +441,13 @@ idle_inhibit() {
     return 0
   fi
 
+  # Keep-awake selected from the idle menu is held by a systemd user unit.
+  if command -v systemctl >/dev/null 2>&1 &&
+      systemctl --user is-active --quiet sys-idle-inhibit.service 2>/dev/null; then
+    printf '󰒳 '
+    return 0
+  fi
+
   # Browsers normally inhibit hypridle through org.freedesktop.ScreenSaver.
   # That interface has no query for active inhibitors, so start_idle_dbus_monitor
   # follows its Inhibit/UnInhibit calls and keeps this count for us.

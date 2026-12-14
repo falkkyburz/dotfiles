@@ -272,6 +272,7 @@ hl.config({
 
         touchpad = {
             natural_scroll = true,
+            scroll_factor = 0.25,
             disable_while_typing = true,
         },
     },
@@ -288,11 +289,49 @@ hl.gesture({ fingers = 3, direction = "down", action = function()
         hl.plugin.hyprwinview.overview("close")
     end
 end })
-hl.gesture({ fingers = 3, direction = "up", action = function()
-    if hl.plugin.hyprwinview then
-        hl.plugin.hyprwinview.overview("open")
-    end
-end })
+-- A short upward flick opens the grid. Keep touching to steer, then lift to focus.
+local step = 55
+local x, y, started, moved
+hl.gesture({ fingers = 3, direction = "up", action = {
+    start = function(e)
+        x, y, started, moved = 0, 0, e.time_ms, false
+        if hl.plugin.hyprwinview then
+            hl.plugin.hyprwinview.overview("open")
+        end
+    end,
+    update = function(e)
+        local view = hl.plugin.hyprwinview
+        if not started or not (view and view.navigate) then return end
+        x = x + e.delta.x
+        -- Ignore the initial upward momentum so a flick doesn't choose a window.
+        if moved or e.time_ms - started >= 180 then
+            y = y + e.delta.y
+        else
+            y = math.max(0, y + e.delta.y)
+        end
+        if not moved and e.time_ms - started < 180 and y >= step and math.abs(x) < step then
+            started = nil
+            view.overview("close")
+            return
+        end
+        if math.abs(x) >= step and math.abs(x) >= math.abs(y) then
+            view.navigate(x > 0 and "right" or "left")
+            x, y, moved = x - (x > 0 and step or -step), 0, true
+        elseif math.abs(y) >= step then
+            view.navigate(y > 0 and "down" or "up")
+            x, y, moved = 0, y - (y > 0 and step or -step), true
+        end
+    end,
+    finish = function(e)
+        local view = hl.plugin.hyprwinview
+        if not view or not started then return end
+        if e.cancelled then
+            view.overview("close")
+        elseif moved then
+            view.navigate("accept")
+        end
+    end,
+} })
 hl.gesture({ fingers = 3, direction = "up", mods = "SUPER", action = "float" })
 
 hl.device({
@@ -321,7 +360,6 @@ end, { description = 'Toggle debug overlay' })
 hl.bind(mainMod .. ' + N',         hl.dsp.exec_cmd('kitty --class kitty_wlctl wlctl'),                    { description = 'Open wlctl network manager' })
 hl.bind(mainMod .. ' + SHIFT + N', hl.dsp.exec_cmd('nm-connection-editor'),                             { description = 'Open NM Connection Editor' })
 hl.bind(mainMod .. ' + R',         hl.dsp.exec_cmd('qalculate-gtk'),                                    { description = 'Open Qalculate' })
-hl.bind(mainMod .. ' + Delete', hl.dsp.exec_cmd('~/.local/bin/sunshine-display-restore; hyprctl dispatch dpms on'), { locked = true, description = 'Restore laptop display and reload config' })
 hl.bind(mainMod .. ' + I',         hl.dsp.exec_cmd('kitty --class kitty_nmcli nmcli'),                  { description = 'Show network status' })
 hl.bind(mainMod .. ' + B',         hl.dsp.exec_cmd('blueman-manager'),                                  { description = 'Open bluetooth manager' })
 hl.bind(mainMod .. ' + A',         hl.dsp.exec_cmd('hyprpwcenter'),                                     { description = 'Open audio manager' })
@@ -336,6 +374,7 @@ hl.bind(mainMod .. ' + P',         hl.dsp.window.pseudo(),                      
 hl.bind(mainMod .. ' + SHIFT + S', hl.dsp.layout('togglesplit'),                                        { description = 'Toggle window splitting' })
 hl.bind(mainMod .. ' + SHIFT + H', hl.dsp.exec_cmd('kitty --class kitty_btop --hold btop'),             { description = 'Open btop' })
 hl.bind(mainMod .. ' + Escape',    hl.dsp.exec_cmd('~/.local/bin/lock-session.sh'),                     { description = 'Lock session' })
+hl.bind(mainMod .. ' + Delete',    hl.dsp.exec_cmd('~/.local/bin/hypr-rdp-session reset'),                { locked = true, description = 'Reset display to internal screen' })
 local screenshot = 'hyprscreenshot --notify --output-dir "$HOME/Pictures" --filename "screenshot-%Y-%m-%d_%H:%M:%S"'
 hl.bind('Print',                   hl.dsp.exec_cmd(screenshot),                                      { description = 'Select and annotate screenshot' })
 hl.bind(mainMod .. ' + SHIFT + V', hl.dsp.exec_cmd('~/.local/bin/cliphist_show.sh'),                    { description = 'Open clipboard history' })
@@ -542,15 +581,6 @@ hl.window_rule({
     float = true,
     center = true,
     size = 'monitor_w*0.5 monitor_h*0.5',
-})
-
-hl.window_rule({
-  match = {
-    class = "^(chromium|google-chrome|brave-browser|helium)$",
-  },
-
-  scroll_touchpad = 0.20,
-  scroll_mouse = 0.60,
 })
 
 -- }}}

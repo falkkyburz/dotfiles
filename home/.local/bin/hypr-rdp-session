@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  printf 'Usage: %s {start|end|reset}\n' "${0##*/}" >&2
+  exit 2
+}
+
+[[ $# -eq 1 ]] || usage
+
+mode="$1"
+rdp_output="hypr-rdp"
+internal_output="${HYPR_RDP_INTERNAL_OUTPUT:-eDP-1}"
+state_dir="${XDG_RUNTIME_DIR:-/tmp}/hypr-rdp"
+state_file="${state_dir}/disabled-outputs.json"
+
+case "$mode" in
+  start)
+    monitors="$(hyprctl monitors -j)"
+    mkdir -p "$state_dir"
+
+    # Keep the original layout if a previous start hook did not reach its end
+    # hook (for example after a crash).
+    if [[ ! -s "$state_file" ]]; then
+      printf '%s\n' "$monitors" | jq -c --arg rdp "$rdp_output" '
+        [ .[] | select(.name != $rdp) | {
+            name,
+            x,
+            y,
+            scale,
+            transform,
+            focused
+          } ]' >"$state_file"
+    fi
+
+    # Move each physical monitor's active workspace onto the RDP output so the
+    # remote client sees the current session before the panels are disabled.
+    while IFS= read -r workspace; do
+      [[ -n "$workspace" ]] || continue
+      hyprctl dispatch "hl.dsp.focus({ workspace = $workspace })" >/dev/null || true
+      hyprctl dispatch "hl.dsp.workspace.move({ monitor = '$rdp_output' })" >/dev/null || true
+    done < <(printf '%s\n' "$monitors" | jq -r --arg rdp "$rdp_output" '
+      .[] | select(.name != $rdp) |
+      (.activeWorkspace.address // .activeWorkspace.id) |
+      select(. != null) | tojson')
+
+    # Disable every output except the one managed by hypr-rdp.
+    while IFS= read -r output; do
+      [[ -n "$output" ]] || continue
+      hyprctl eval "hl.monitor({ output = '$output', disabled = true })" >/dev/null
+    done < <(jq -r '.[].name' "$state_file")
+    ;;
+
+  end)
+    if [[ ! -s "$state_file" ]]; then
+      hyprctl reload >/dev/null
+      exit 0
+    fi
+
+    # Re-enable the previously active outputs at their old position and scale.
+    while IFS=$'\t' read -r output x y scale transform; do
+      [[ -n "$output" ]] || continue
+      hyprctl eval "hl.monitor({ output = '$output', mode = 'preferred', position = '${x}x${y}', scale = $scale, transform = $transform, disabled = false })" >/dev/null || true
+    done < <(jq -r '.[] | [.name, .x, .y, .scale, .transform] | @tsv' "$state_file")
+
+    # Put the active workspace back on the monitor that had focus before the
+    # session started.
+    primary="$(jq -r '([.[] | select(.focused)] | first // .[0]) | .name' "$state_file")"
+    if [[ -n "$primary" && "$primary" != "null" ]]; then
+      hyprctl dispatch "hl.dsp.workspace.move({ monitor = '$primary' })" >/dev/null || true
+    fi
+
+    # Safety net: re-apply the declarative monitor layout from hyprland.lua.
+    hyprctl reload >/dev/null || true
+
+    rm -f "$state_file"
+    ;;
+
+  reset)
+    # Re-apply the declarative layout first. The wildcard monitor rule in
+    # hyprland.lua can re-enable outputs that a broken RDP session left behind.
+    hyprctl reload >/dev/null || true
+
+    # Bring the internal panel back at its default position, mode and scale.
+    hyprctl eval "hl.monitor({ output = '$internal_output', mode = 'preferred', position = '0x0', scale = 1, transform = 0, disabled = false })" >/dev/null
+
+    # Pull every workspace off the other outputs before disabling them, so no
+    # windows are left on a monitor that is about to disappear.
+    while IFS= read -r workspace; do
+      [[ -n "$workspace" ]] || continue
+      hyprctl dispatch "hl.dsp.workspace.move({ workspace = $workspace, monitor = '$internal_output' })" >/dev/null || true
+    done < <(hyprctl workspaces -j | jq -r --arg output "$internal_output" '
+      .[] | select(.monitor != $output) |
+      (.address // .id) | tojson')
+
+    # Disable every output except the internal one, including hypr-rdp.
+    while IFS= read -r output; do
+      [[ -n "$output" && "$output" != "$internal_output" ]] || continue
+      hyprctl eval "hl.monitor({ output = '$output', disabled = true })" >/dev/null || true
+    done < <(hyprctl monitors -j | jq -r '.[].name')
+
+    hyprctl dispatch "hl.dsp.focus({ monitor = '$internal_output' })" >/dev/null || true
+
+    # The saved layout is no longer relevant after a forced reset.
+    rm -f "$state_file"
+    ;;
+
+  *)
+    usage
+    ;;
+esac

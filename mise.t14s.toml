@@ -1,0 +1,3 @@
+# Saturation boost for the T14s Gen 2i's low-gamut panel.
+[dotfiles]
+"~/.local/share/color/profile.icc" = { source = "machines/t14s/vivid.icc", mode = "symlink" }
