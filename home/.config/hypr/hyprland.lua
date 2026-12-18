@@ -611,7 +611,6 @@ if hl.plugin.hyproverview then
             window_order = "mru",
             initial_selection = "first",
             navigation_wrap = 0,
-            tape_monitor_label = "number",
             animation = "workspace_zoom",
             animation_in_ms = 250,
             animation_out_ms = 180,
