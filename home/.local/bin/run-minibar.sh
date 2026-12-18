@@ -176,16 +176,20 @@ nmcli_net_state() {
 }
 
 monitor_workspace_title_rows() {
-  local monitors clients workspaces
+  local dump
 
-  monitors="$(hyprctl monitors -j 2>/dev/null || printf '[]')"
-  clients="$(hyprctl clients -j 2>/dev/null || printf '[]')"
-  workspaces="$(hyprctl workspaces -j 2>/dev/null || printf '[]')"
+  # One round trip to Hyprland and one jq start keep workspace/window updates
+  # fast; hyprctl --batch emits one JSON document per command.
+  dump="$(hyprctl --batch -j 'monitors; clients; workspaces' 2>/dev/null ||
+    printf '[]\n[]\n[]\n')"
 
-  jq -r --argjson clients "$clients" --argjson workspaces "$workspaces" '
+  jq -rs '
     # Hyprland now identifies workspaces by address; older versions use id.
     def workspace_key: (.address // .id // "") | tostring;
-    .[] as $mon |
+    .[0] as $monitors |
+    .[1] as $clients |
+    .[2] as $workspaces |
+    $monitors[] as $mon |
     (
       $workspaces
       | map(select(workspace_key == ($mon.activeWorkspace | workspace_key)))
@@ -219,7 +223,7 @@ monitor_workspace_title_rows() {
       ($workspace.tiledLayout // "dwindle"),
       ($client.title // "")
     ] | @tsv
-  ' <<< "$monitors" 2>/dev/null || true
+  ' <<< "$dump" 2>/dev/null || true
 }
 
 monitor_bar_state() {
@@ -443,7 +447,7 @@ idle_inhibit() {
 
   # Keep-awake selected from the idle menu is held by a systemd user unit.
   if command -v systemctl >/dev/null 2>&1 &&
-      systemctl --user is-active --quiet sys-idle-inhibit.service 2>/dev/null; then
+      systemctl --user is-active --quiet keep-awake.service 2>/dev/null; then
     printf '󰒳 '
     return 0
   fi
@@ -474,9 +478,16 @@ idle_dbus_name_field=0
 idle_dbus_name=''
 idle_dbus_old_owner=''
 idle_dbus_partial=''
+dnd_dirty=1
+dnd_s=''
 
 handle_idle_dbus_event() {
   local line="$1" owner key cookie value
+
+  case "$line" in
+    signal*'interface=org.erikreider.swaync.cc; member=SubscribeV2'|*'string "org.erikreider.swaync.cc"')
+      dnd_dirty=1 ;;
+  esac
 
   if [[ "$line" != ' '* ]]; then
     idle_dbus_message=''
@@ -602,7 +613,9 @@ start_idle_dbus_monitor() {
   rm -f "$idle_dbus_fifo"
 
   dbus-monitor --session "$match_inhibit" "$match_uninhibit" "$match_disconnect" \
-    "$match_owner" "$match_reply" "$match_error" >&$idle_dbus_fd &
+    "$match_owner" "$match_reply" "$match_error" \
+    "type='signal',interface='org.erikreider.swaync.cc',member='SubscribeV2'" \
+    "type='signal',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.erikreider.swaync.cc'" >&$idle_dbus_fd &
   idle_dbus_monitor_pid=$!
   return 0
 }
@@ -915,7 +928,7 @@ emit_for_monitors() {
   (( ${hypr_error:-0} )) && error_flag="$(markup "$c_red" '✗')"
 
   if [[ -z "$rows" ]]; then
-    right="$(join_nonempty "$pwr_s" "$usb_s" "$idle_s" "$(layout_icon)" "$cpu_s" "$gpu_s" "$mem_s" "$br_s" "$net_s" "$bt_s" "$vol_s" "$pow_s" "$bat_s")"
+    right="$(join_nonempty "$pwr_s" "$usb_s" "$idle_s" "$dnd_s" "$(layout_icon)" "$cpu_s" "$gpu_s" "$mem_s" "$br_s" "$net_s" "$bt_s" "$vol_s" "$pow_s" "$bat_s")"
     printf '%s%s%s%s%s\n' \
       "$(join_nonempty "$error_flag" "$(ws_label '?')" "$med_s")" \
       "$field_sep" \
@@ -928,7 +941,7 @@ emit_for_monitors() {
   while IFS="$field_sep" read -r mon visible ws_id layout title_s; do
     [[ -n "$mon" ]] || continue
     left="$(join_nonempty "$error_flag" "$ws_id" "$title_s" "$med_s")"
-    right="$(join_nonempty "$pwr_s" "$usb_s" "$idle_s" "$layout" "$cpu_s" "$gpu_s" "$mem_s" "$br_s" "$net_s" "$bt_s" "$vol_s" "$pow_s" "$bat_s")"
+    right="$(join_nonempty "$pwr_s" "$usb_s" "$idle_s" "$dnd_s" "$layout" "$cpu_s" "$gpu_s" "$mem_s" "$br_s" "$net_s" "$bt_s" "$vol_s" "$pow_s" "$bat_s")"
     printf '%s%s%s%s%s%s%s\n' \
       "output=$mon visible=$visible" \
       "$field_sep" \
@@ -1042,6 +1055,15 @@ while true; do
     else
       read_idle_dbus_events
     fi
+  fi
+
+  if (( dnd_dirty || (!idle_dbus_events && now >= next_idle) )); then
+    dnd_dirty=0
+    dnd_s=''
+    if [[ "$(swaync-client --skip-wait --get-dnd 2>/dev/null)" == true ]]; then
+      dnd_s='󰂛 '
+    fi
+    redraw=1
   fi
 
   if (( hypr_socket_events )); then

@@ -91,6 +91,8 @@ source $ZSH/oh-my-zsh.sh
 
 # User configuration
 
+export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:-} --bind alt-w:toggle-wrap"
+
 # export MANPATH="/usr/local/man:$MANPATH"
 
 # You may need to manually set your language environment
@@ -117,6 +119,7 @@ export VISUAL='nvim'
 alias nnna="nnn -H"
 alias activate="source .venv/bin/activate"
 alias t='date -R'
+alias s='sys-fzf'
 alias cal='cal -m -3 -w'
 
 # Plugins that are not in the ZSH search path.

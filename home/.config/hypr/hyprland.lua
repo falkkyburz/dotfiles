@@ -10,6 +10,7 @@ if util.file_exists(icc_fn) then
 else
   hl.monitor({ output = 'eDP-1', mode = 'preferred', position = 'auto', scale = '1', })
 end
+hl.monitor({ output = 'HDMI-A-1', mode = '2560x1440@144', position = 'auto-center-up', scale = '1', })
 hl.monitor({ output = '',      mode = 'preferred', position = 'auto-center-up', scale = 'auto', })
 
 -- }}}
@@ -604,17 +605,87 @@ hl.window_rule({
 
 if hl.plugin.hyproverview then
     hl.config({ plugin = {
+        -- All options shown with their default values.
         -- Swipe navigation is handled by the hl.gesture callbacks below.
         hyproverview = {
-            gesture_open = 0,
-            monitor_scope = "all-monitors",
-            window_order = "mru",
-            initial_selection = "first",
+            -- Layout and appearance
+            gap_size = 24,
+            margin = 48,
+            background = '0x66101014',
+            background_blur = 2,
+            border_col = '0x33FFFFFF',
+            hover_border_col = '0xEE66CCFF',
+            border_size = 3,
+
+            -- Scope, ordering and opening selection
+            monitor_scope = 'all',
             navigation_wrap = 0,
-            animation = "workspace_zoom",
+            window_order = 'mru',
+            initial_selection = 'first',
+            max_windows = 64,
+            move_to_overview_monitor = 1,
+
+            -- Workspace tape
+            tape_gap = 12,
+            tape_margin = 24,
+            tape_height = 120,
+            tape_position = 'top',
+            tape_background = '0xCC1A1A22',
+            tape_border_col = '0x33FFFFFF',
+            tape_active_border_col = '0xFF66CCFF',
+            tape_active_background = '0xCC262633',
+            tape_drop_border_col = '0xFFFFCC66',
+            tape_drop_background = '0xCC332A1A',
+            tape_placeholder_col = '0x661A1A22',
+            tape_text_color = '0xFFFFFFFF',
+            tape_text_size = 12,
+            show_new_workspace = 1,
+            tape_show_specials = 0,
+            tape_monitor_label = 'off',
+            tape_live_previews = 1,
+
+            -- Input and gestures
+            drag_threshold = 6,
+            gesture_open = 0,
+            gesture_open_fingers = 3,
+            gesture_open_distance = 60,
+
+            -- Key bindings
+            keys_left = 'a,h,left',
+            keys_right = 'd,l,right',
+            keys_up = 'w,k,up',
+            keys_down = 's,j,down',
+            keys_go = 'return,enter,space,g,f',
+            keys_default_action = '',
+            keys_bring = 'b,shift+return,shift+space',
+            keys_bring_replace = 'shift+b',
+            keys_close = 'escape,q',
+            keys_filter_toggle = '/',
+            keys_filter_close = 'escape',
+            keys_filter_bring = '',
+            keys_filter_bring_replace = '',
+            keys_filter_left = 'left,super+a',
+            keys_filter_right = 'right,super+d',
+            keys_filter_up = 'up,super+w',
+            keys_filter_down = 'down,super+s',
+            keys_filter_clear = '',
+            keys_tape_left = '',
+            keys_tape_right = '',
+            keys_toggle_focus = 'tab,shift+tab',
+
+            -- Window text
+            show_window_text = 1,
+            window_text_font = 'Sans',
+            window_text_size = 14,
+            window_text_color = '0xFFFFFFFF',
+            window_text_backplate_col = '0x99000000',
+            window_text_padding = 6,
+
+            -- Animation
+            animation = 'none',
             animation_in_ms = 250,
             animation_out_ms = 180,
-            move_to_overview_monitor = 1,
+            animation_scale = 0.96,
         },
     } })
     hl.bind(mainMod .. ' + Tab', function()

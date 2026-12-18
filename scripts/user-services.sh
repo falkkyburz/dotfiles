@@ -49,7 +49,6 @@ main() {
     pipewire-pulse.service
     wireplumber.service
     hex.service
-    hypr-rdp.service
   )
 
   for unit in "${USER_UNITS[@]}"; do

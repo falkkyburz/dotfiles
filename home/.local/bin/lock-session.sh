@@ -7,7 +7,7 @@ flock -n 9 || exit 0
 
 pgrep -x hyprlock >/dev/null 2>&1 && exit 0
 
-hyprlock
+hyprlock > >(systemd-cat -t hyprlock 9>&-) 2>&1
 status=$?
 
 hyprctl dispatch dpms on >/dev/null 2>&1 || true

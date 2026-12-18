@@ -181,6 +181,7 @@ min_version = "2026.9.2"
 "aur:hex-bin" = "latest"
 "aur:hypr-rdp" = "latest"
 "aur:opencode-desktop-bin" = "latest"
+"aur:opencode-beta" = "latest"
 "aur:1password" = "latest"
 
 # Hypr ecosystem packages are maintained through AUR.
@@ -212,6 +213,7 @@ min_version = "2026.9.2"
 "aur:hyprwire-git" = "latest"
 "aur:udis86-git" = "latest"
 "aur:xdg-desktop-portal-hyprland-git" = "latest"
+"aur:hyprtoolkit-lua-git" = "latest"
 
 [bootstrap.hooks.pre-packages]
 run = "bash scripts/prerequisites.sh"
@@ -221,16 +223,20 @@ run = "bash scripts/post-dotfiles.sh"
 
 [tasks.bootstrap]
 description = "Complete system configuration after mise bootstrap installs packages and dotfiles"
-run = ["mise run install:ai", "bash scripts/configure.sh", "bash scripts/user-services.sh", "bash home/.local/bin/install-minibar-gpu", "mise run setup:git"]
+run = ["mise run install:ai", "bash scripts/configure.sh", "bash scripts/user-services.sh", "mise run update:plugins", "bash home/.local/bin/install-minibar-gpu", "mise run setup:git"]
 
 [tasks."setup:git"]
 description = "Configure Git commit identity from GitHub"
 run = "bash scripts/git-identity.sh"
 
+[tasks."update:plugins"]
+description = "Install, enable, and update configured Hyprland plugins idempotently"
+run = "bash scripts/hyprland-plugins.sh"
+
 [tasks."install:ai"]
-description = "Install Codex and OpenCode 1 into ~/.local/bin using npm"
+description = "Install Codex into ~/.local/bin using npm"
 # Match home/.npmrc even when running this task before dotfiles are deployed.
-run = 'npm install --global --prefix "$HOME/.local" --allow-scripts=opencode-ai @openai/codex opencode-ai'
+run = 'npm install --global --prefix "$HOME/.local" @openai/codex'
 
 [tasks.apply]
 description = "Apply dotfile symlinks without provisioning the system"
@@ -249,9 +255,9 @@ sudo -v && exec yay -Syu --devel --noconfirm --sudo sudo --sudoloop \
 """
 
 [tasks."update:hypr"]
-description = "Update all Hyprland ecosystem -git packages with an incremental rebuild"
+description = "Update Hyprland -git packages, reusing cached packages and build trees"
 run = """
-sudo -v && exec yay -S --devel --rebuild --noconfirm --sudo sudo --sudoloop \
+sudo -v && exec yay -S --devel --norebuild --keepsrc --noconfirm --sudo sudo --sudoloop \
   --answerclean None --answerdiff None --answeredit None \
   --answerupgrade None --noremovemake \
   aquamarine-git hyprcursor-git hyprgraphics-git hypridle-git hyprland-git \
@@ -259,7 +265,7 @@ sudo -v && exec yay -S --devel --rebuild --noconfirm --sudo sudo --sudoloop \
   hyprland-qt-support-git hyprlang-git hyprlauncher-git hyprlock-git \
   hyprpaper-git hyprpicker-git hyprpm-git hyprpolkitagent-git \
   hyprpwcenter-git hyprqt6engine-git hyprscreenshot-git hyprshutdown-git \
-  hyprsunset-git hyprsysteminfo-git hyprtoolkit-git hyprutils-git \
+  hyprsunset-git hyprsysteminfo-git hyprtoolkit-git hyprtoolkit-lua-git hyprutils-git \
   hyprwayland-scanner-git hyprwire-git udis86-git \
   xdg-desktop-portal-hyprland-git
 """
