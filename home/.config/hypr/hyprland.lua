@@ -285,22 +285,23 @@ hl.gesture({
 })
 
 hl.gesture({ fingers = 3, direction = "down", action = function()
-    if hl.plugin.hyprwinview then
-        hl.plugin.hyprwinview.overview("close")
+    if hl.plugin.hyproverview then
+        hl.plugin.hyproverview.overview("close")
     end
 end })
 -- A short upward flick opens the grid. Keep touching to steer, then lift to focus.
-local step = 55
+local step = 80
+local cancelStep = 55
 local x, y, started, moved
 hl.gesture({ fingers = 3, direction = "up", action = {
     start = function(e)
         x, y, started, moved = 0, 0, e.time_ms, false
-        if hl.plugin.hyprwinview then
-            hl.plugin.hyprwinview.overview("open")
+        if hl.plugin.hyproverview then
+            hl.plugin.hyproverview.overview("open")
         end
     end,
     update = function(e)
-        local view = hl.plugin.hyprwinview
+        local view = hl.plugin.hyproverview
         if not started or not (view and view.navigate) then return end
         x = x + e.delta.x
         -- Ignore the initial upward momentum so a flick doesn't choose a window.
@@ -309,7 +310,7 @@ hl.gesture({ fingers = 3, direction = "up", action = {
         else
             y = math.max(0, y + e.delta.y)
         end
-        if not moved and e.time_ms - started < 180 and y >= step and math.abs(x) < step then
+        if not moved and e.time_ms - started < 180 and y >= cancelStep and math.abs(x) < cancelStep then
             started = nil
             view.overview("close")
             return
@@ -323,7 +324,7 @@ hl.gesture({ fingers = 3, direction = "up", action = {
         end
     end,
     finish = function(e)
-        local view = hl.plugin.hyprwinview
+        local view = hl.plugin.hyproverview
         if not view or not started then return end
         if e.cancelled then
             view.overview("close")
@@ -354,8 +355,15 @@ hl.bind(
 hl.bind(mainMod .. ' + E',         hl.dsp.exec_cmd('strata'),                                           { description = 'Open file explorer' })
 hl.bind(mainMod .. ' + SHIFT + E', hl.dsp.exec_cmd('kitty --class kitty_ranger --directory "$(~/.local/bin/terminal-cwd.sh)" ranger', {float = true, center = true, size = { "(monitor_w*0.75)", "(monitor_h*0.75)" }, stay_focused = true}), { description = 'Open Ranger file manager' })
 hl.bind(mainMod .. ' + D',         hl.dsp.exec_cmd('~/.local/bin/dark-mode.sh'),                        { description = 'Toggle dark/light mode' })
-hl.bind(mainMod .. ' + SHIFT + D', function()
-    hl.config({ debug = { overlay = not hl.get_config('debug:overlay') } })
+hl.bind(mainMod .. ' + SHIFT + D', hl.dsp.exec_cmd('swaync-client --toggle-dnd'),                      { description = 'Toggle Do Not Disturb' })
+hl.bind(mainMod .. ' + CTRL + N',  hl.dsp.exec_cmd('swaync-client --toggle-panel'),                      { description = 'Toggle notification center' })
+hl.bind(mainMod .. ' + CTRL + D', function()
+    local enabled = not hl.get_config('debug:overlay')
+    hl.config({ debug = { overlay = enabled } })
+    if not enabled then
+        -- Repaint the area previously covered by the debug overlay.
+        hl.dispatch(hl.dsp.force_renderer_reload())
+    end
 end, { description = 'Toggle debug overlay' })
 hl.bind(mainMod .. ' + N',         hl.dsp.exec_cmd('kitty --class kitty_wlctl wlctl'),                    { description = 'Open wlctl network manager' })
 hl.bind(mainMod .. ' + SHIFT + N', hl.dsp.exec_cmd('nm-connection-editor'),                             { description = 'Open NM Connection Editor' })
@@ -524,6 +532,11 @@ hl.window_rule({
     size = 'monitor_w*0.25 monitor_h*0.5',
 })
 hl.window_rule({
+    name = 'kitty-touchpad-scroll',
+    match = { class = '^kitty' },
+    scroll_touchpad = 1.0,
+})
+hl.window_rule({
     name = 'kitty-wlctl',
     match = { class = 'kitty_wlctl' },
     float = true,
@@ -587,21 +600,27 @@ hl.window_rule({
 
 -- {{{ plugins
 
--- Local trial build; rebuild against matching headers after upgrading Hyprland.
-local winview_path = os.getenv("HOME") .. "/.local/lib/hyprland/libhyprwinview.so"
-if util.file_exists(winview_path) then
-    hl.plugin.load(winview_path)
-end
+-- Plugins are loaded by hyprpm (see the hyprpm reload call on hyprland.start).
 
-if hl.plugin.hyprwinview then
+if hl.plugin.hyproverview then
     hl.config({ plugin = {
-        -- Disable the bundled workspace overview's independent swipe handler.
-        hyprtasking = { gestures = { enabled = false } },
-        hyprwinview = { animation = "fade_scale" },
+        -- Swipe navigation is handled by the hl.gesture callbacks below.
+        hyproverview = {
+            gesture_open = 0,
+            monitor_scope = "all-monitors",
+            window_order = "mru",
+            initial_selection = "first",
+            navigation_wrap = 0,
+            tape_monitor_label = "number",
+            animation = "workspace_zoom",
+            animation_in_ms = 250,
+            animation_out_ms = 180,
+            move_to_overview_monitor = 1,
+        },
     } })
     hl.bind(mainMod .. ' + Tab', function()
-        hl.plugin.hyprwinview.overview("toggle")
-    end, { description = 'Toggle all-window overview' })
+        hl.plugin.hyproverview.overview("toggle")
+    end, { description = 'Toggle overview on all monitors' })
 end
 
 if hl.plugin.hyprgrass ~= nil then
