@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -eu
+
+case ${1:-} in
+    idle) rows=4 ;;
+    power) rows=5 ;;
+    lock|layout) rows=6 ;;
+    screenshot)
+        rows=5
+        # Kitty will take focus before screenshot-menu starts.
+        MENU_FOCUSED_WINDOW=$(hyprctl activewindow -j | jq -r '.address // empty')
+        export MENU_FOCUSED_WINDOW
+        ;;
+    screenrecord)
+        rows=5
+        if systemctl --user is-active --quiet screen-record.service; then rows=3; fi
+        ;;
+    *) echo 'Usage: kitty-menu power|lock|idle|layout|screenshot|screenrecord' >&2; exit 2 ;;
+esac
+
+exec kitty --class "$1-menu" --title "$1-menu" \
+    -o remember_window_size=no -o initial_window_width=24c \
+    -o initial_window_height="${rows}c" -o window_padding_width=6 \
+    -o hide_window_decorations=yes -o startup_session=none \
+    -o close_on_child_death=yes "$(dirname "$0")/$1-menu"

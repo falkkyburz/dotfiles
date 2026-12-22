@@ -28,7 +28,7 @@ hl.on('hyprland.start', function()
     hl.config({misc = {initial_workspace_tracking = 0}})
     -- System
     hl.exec_cmd('dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_SESSION_CLASS PATH')
-    hl.exec_cmd('systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_SESSION_CLASS PATH')
+    hl.exec_cmd('systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_SESSION_CLASS PATH && systemctl --user start swaync.service')
     hl.exec_cmd('systemctl --user start hyprland-session.target')
     hl.exec_cmd('/usr/lib/pam_kwallet_init')
     hl.exec_cmd('hypridle')
@@ -36,7 +36,6 @@ hl.on('hyprland.start', function()
     hl.exec_cmd('hyprsunset')
     hl.exec_cmd('hyprpm reload')
     hl.exec_cmd("hyprlauncher -d")
-    hl.exec_cmd('swaync')
     hl.exec_cmd('swayosd-server')
     hl.exec_cmd('blueman-applet')
     hl.exec_cmd('/usr/lib/hyprpolkitagent')
@@ -401,6 +400,7 @@ hl.bind('SHIFT + Print',           kitty_menu('screenshot'),   { description = '
 hl.bind('ALT + Print',             kitty_menu('screenrecord'), { description = 'Open recording menu' })
 hl.bind(mainMod .. ' + SHIFT + P', kitty_menu('power'),        { description = 'Open power profile menu' })
 hl.bind(mainMod .. ' + SHIFT + W', kitty_menu('layout'),       { description = 'Hyprland layout menu' })
+hl.bind(mainMod .. ' + W',         util.layout_toggle,                                                    { description = 'Toggle dwindle/monocle layout' })
 
 hl.bind(mainMod .. ' + Left',    hl.dsp.focus({ direction = 'left' }),  { description = 'Move focus left' })
 hl.bind(mainMod .. ' + Right',   hl.dsp.focus({ direction = 'right' }), { description = 'Move focus right' })
@@ -610,18 +610,15 @@ if hl.plugin.hyproverview then
             gap_size = 24,
             margin = 48,
             background = '0x66101014',
-            background_blur = 2,
-            border_col = '0x33FFFFFF',
-            hover_border_col = '0xEE66CCFF',
             border_size = 3,
 
             -- Scope, ordering and opening selection
             monitor_scope = 'all',
-            navigation_wrap = 0,
+            navigation_wrap = false,
             window_order = 'mru',
             initial_selection = 'first',
             max_windows = 64,
-            move_to_overview_monitor = 1,
+            move_to_overview_monitor = true,
 
             -- Workspace tape
             tape_gap = 12,
@@ -629,32 +626,22 @@ if hl.plugin.hyproverview then
             tape_height = 120,
             tape_position = 'top',
             tape_background = '0xCC1A1A22',
-            tape_border_col = '0x33FFFFFF',
-            tape_active_border_col = '0xFF66CCFF',
-            tape_active_background = '0xCC262633',
             tape_drop_border_col = '0xFFFFCC66',
-            tape_drop_background = '0xCC332A1A',
-            tape_placeholder_col = '0x661A1A22',
-            tape_text_color = '0xFFFFFFFF',
             tape_text_size = 12,
-            show_new_workspace = 1,
-            tape_show_specials = 0,
+            show_new_workspace = true,
+            tape_show_specials = false,
             tape_monitor_label = 'off',
-            tape_live_previews = 1,
+            tape_live_previews = true,
 
-            -- Input and gestures
+            -- Input
             drag_threshold = 6,
-            gesture_open = 0,
-            gesture_open_fingers = 3,
-            gesture_open_distance = 60,
 
             -- Key bindings
             keys_left = 'a,h,left',
             keys_right = 'd,l,right',
             keys_up = 'w,k,up',
             keys_down = 's,j,down',
-            keys_go = 'return,enter,space,g,f',
-            keys_default_action = '',
+            keys_default_action = 'return,enter,space,g,f',
             keys_bring = 'b,shift+return,shift+space',
             keys_bring_replace = 'shift+b',
             keys_close = 'escape,q',
@@ -672,11 +659,10 @@ if hl.plugin.hyproverview then
             keys_toggle_focus = 'tab,shift+tab',
 
             -- Window text
-            show_window_text = 1,
-            window_text_font = 'Sans',
+            show_window_text = true,
             window_text_size = 14,
-            window_text_color = '0xFFFFFFFF',
-            window_text_backplate_col = '0x99000000',
+            text_color = '0xFFFFFFFF',
+            text_backplate_col = '0x99000000',
             window_text_padding = 6,
 
             -- Animation

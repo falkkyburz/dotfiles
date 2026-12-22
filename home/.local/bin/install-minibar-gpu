@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-utils_dir="${HOME}/dev/dotfiles-utils"
-build_dir="$utils_dir/build/release"
+# Resolve the deployed symlink back to home/.local/bin in the checkout.
+script_dir=$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")
+tools_dir=$(realpath -- "$script_dir/../../../tools")
+build_dir="$tools_dir/build/release"
 target="${HOME}/.local/bin/minibar-gpu-load"
 
 run_as_root() {
@@ -13,15 +15,20 @@ run_as_root() {
   fi
 }
 
-# Keep no-op applies quiet, but preserve diagnostics when either build step fails.
-if ! build_output=$(
-  {
-    cmake -S "$utils_dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${HOME}/.local" &&
-      cmake --build "$build_dir" --target minibar-gpu-load
-  } 2>&1
-); then
-  printf '%s\n' "$build_output" >&2
-  exit 1
+# The full install:utils task already built this target.
+if (( $# == 0 )); then
+  if ! build_output=$(
+    {
+      cmake -S "$tools_dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${HOME}/.local" &&
+        cmake --build "$build_dir" --target minibar-gpu-load
+    } 2>&1
+  ); then
+    printf '%s\n' "$build_output" >&2
+    exit 1
+  fi
+elif [[ $# != 1 || $1 != --built ]]; then
+  echo 'Usage: install-minibar-gpu [--built]' >&2
+  exit 2
 fi
 
 changed=0

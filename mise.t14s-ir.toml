@@ -1,0 +1,27 @@
+# Selected by bootstrap.sh only for the T14s Gen 2i with Chicony 04f2:b71c.
+# Enroll locally with `sudo howdy add`; never deploy biometric models.
+[bootstrap.packages]
+"aur:howdy" = "latest"
+"aur:linux-enable-ir-emitter" = "latest"
+
+[dotfiles]
+"~/.config/linux-enable-ir-emitter.toml" = { source = "machines/t14s/linux-enable-ir-emitter.toml", mode = "copy" }
+
+[bootstrap.files."/etc/udev/rules.d/99-t14s-ir.rules"]
+source = "machines/t14s/99-t14s-ir.rules"
+owner = "root"
+group = "root"
+mode = "0644"
+
+[bootstrap.files."/etc/howdy/config.ini"]
+source = "machines/t14s/howdy.ini"
+owner = "root"
+group = "root"
+mode = "0644"
+
+# Scope the upstream PAM hook to Hyprlock. No polkit sandbox changes needed.
+[bootstrap.files."/etc/pam.d/hyprlock"]
+source = "machines/t14s/hyprlock.pam"
+owner = "root"
+group = "root"
+mode = "0644"

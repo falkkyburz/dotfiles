@@ -1,0 +1,1 @@
+SUBSYSTEM=="video4linux", KERNEL=="video*", ENV{ID_VENDOR_ID}=="04f2", ENV{ID_MODEL_ID}=="b71c", ENV{ID_USB_INTERFACE_NUM}=="02", ATTR{index}=="0", ENV{ID_V4L_CAPABILITIES}=="*:capture:*", SYMLINK+="video-t14s-ir"

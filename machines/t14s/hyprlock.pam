@@ -1,0 +1,7 @@
+#%PAM-1.0
+auth requisite pam_nologin.so
+auth required pam_shells.so
+auth requisite pam_faillock.so preauth
+auth optional pam_exec.so quiet /usr/bin/linux-enable-ir-emitter run
+auth sufficient pam_howdy.so
+auth include login

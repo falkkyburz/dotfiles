@@ -1,0 +1,8 @@
+[Unit]
+Description=Remind me to hydrate
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/notify-send --app-name=Hydration --urgency=critical --icon=preferences-desktop-personal "Hydration" "Time to drink some water"

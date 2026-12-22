@@ -81,11 +81,3 @@ done
 # Apply the declarative hardware rules to devices already connected.
 sudo udevadm control --reload-rules
 sudo udevadm trigger
-
-# Build and install dotfiles utilities
-dotfiles_utils_dir="${HOME}/dev/dotfiles-utils"
-
-cmake -S "$dotfiles_utils_dir" -B "$dotfiles_utils_dir/build/release" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${HOME}/.local"
-cmake --build "$dotfiles_utils_dir/build/release" --parallel
-cmake --install "$dotfiles_utils_dir/build/release"
-"${HOME}/.local/bin/sys-fzf" --refresh

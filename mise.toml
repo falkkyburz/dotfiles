@@ -60,9 +60,14 @@ min_version = "2026.9.2"
 "pacman:qt6-wayland" = "latest"
 "pacman:librsvg" = "latest"
 "pacman:papirus-icon-theme" = "latest"
+# Native menus and minibar
+"pacman:ncurses" = "latest"
+"pacman:cairo" = "latest"
+"pacman:pango" = "latest"
+"pacman:wayland" = "latest"
+"pacman:wayland-protocols" = "latest"
 "pacman:wlr-protocols" = "latest"
 "pacman:slurp" = "latest"
-"pacman:grim" = "latest"
 "aur:strata-bin" = "latest"
 "pacman:udiskie" = "latest"
 "pacman:btrfs-assistant" = "latest"
@@ -146,7 +151,6 @@ min_version = "2026.9.2"
 "pacman:tk" = "latest"
 "pacman:xz" = "latest"
 "pacman:file" = "latest"
-"pacman:sdl2-compat" = "latest"
 "pacman:networkmanager" = "latest"
 "pacman:network-manager-applet" = "latest"
 "pacman:nm-connection-editor" = "latest"
@@ -223,7 +227,14 @@ run = "bash scripts/post-dotfiles.sh"
 
 [tasks.bootstrap]
 description = "Complete system configuration after mise bootstrap installs packages and dotfiles"
-run = ["mise run install:ai", "bash scripts/configure.sh", "bash scripts/user-services.sh", "mise run update:plugins", "bash home/.local/bin/install-minibar-gpu", "mise run setup:git"]
+run = ["mise run install:ai", "bash scripts/configure.sh", "mise run install:utils", "bash scripts/user-services.sh", "mise run update:plugins", "mise run setup:git"]
+
+[tasks."install:utils"]
+description = "Build and install terminal menus, minibar and battery daemon"
+run = [
+  'make -C tools install PREFIX="$HOME/.local"',
+  'bash home/.local/bin/install-minibar-gpu --built',
+]
 
 [tasks."setup:git"]
 description = "Configure Git commit identity from GitHub"
@@ -270,6 +281,22 @@ sudo -v && exec yay -S --devel --norebuild --keepsrc --noconfirm --sudo sudo --s
   xdg-desktop-portal-hyprland-git
 """
 
+[tasks."update:hypr-rebuild"]
+description = "Force-rebuild all Hyprland -git packages against current library versions (fixes ABI mismatches)"
+run = """
+sudo -v && exec yay -S --devel --rebuild --keepsrc --noconfirm --sudo sudo --sudoloop \
+  --answerclean None --answerdiff None --answeredit None \
+  --answerupgrade None --noremovemake \
+  aquamarine-git hyprcursor-git hyprgraphics-git hypridle-git hyprland-git \
+  hyprland-guiutils-git hyprland-meta-git hyprland-protocols-git \
+  hyprland-qt-support-git hyprlang-git hyprlauncher-git hyprlock-git \
+  hyprpaper-git hyprpicker-git hyprpm-git hyprpolkitagent-git \
+  hyprpwcenter-git hyprqt6engine-git hyprscreenshot-git hyprshutdown-git \
+  hyprsunset-git hyprsysteminfo-git hyprtoolkit-git hyprtoolkit-lua-git hyprutils-git \
+  hyprwayland-scanner-git hyprwire-git udis86-git \
+  xdg-desktop-portal-hyprland-git
+"""
+
 # Groups are created before package installation. Membership is assigned
 # to the invoking user by configure.sh (mise requires literal account names).
 
@@ -293,7 +320,6 @@ login_shell = "/usr/bin/zsh"
 
 [bootstrap.repos]
 "~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh.git" }
-"~/dev/dotfiles-utils" = { url = "https://github.com/falkkyburz/dotfiles-utils.git" }
 
 [bootstrap.files."/etc/udev/rules.d/99-serial.rules"]
 source = "system/etc/udev/rules.d/99-serial.rules"

@@ -119,7 +119,7 @@ export VISUAL='nvim'
 alias nnna="nnn -H"
 alias activate="source .venv/bin/activate"
 alias t='date -R'
-alias s='sys-fzf'
+alias s='fcp'
 alias cal='cal -m -3 -w'
 
 # Plugins that are not in the ZSH search path.

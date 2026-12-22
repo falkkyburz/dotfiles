@@ -51,6 +51,18 @@ function M.focus_right()
     end
 end
 
+function M.layout_toggle()
+    local workspace = hl.get_active_workspace()
+    if not workspace then
+        return
+    end
+    local layout = "dwindle"
+    if workspace.tiled_layout == "dwindle" then
+        layout = "monocle"
+    end
+    hl.workspace_rule({ workspace = workspace.addressable_name, layout = layout })
+end
+
 function M.overview_toggle()
     hl.config({decoration = {blur = {enabled = hl.get_overview().open}}})
     hl.dispatch(hl.dsp.overview.toggle())
