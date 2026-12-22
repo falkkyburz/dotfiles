@@ -392,12 +392,15 @@ hl.bind(mainMod .. ' + C',         hl.dsp.send_shortcut({ mods = 'CTRL SHIFT', k
 hl.bind(mainMod .. ' + Slash',     hl.dsp.exec_cmd('~/.local/bin/get_binds.sh | hyprlauncher --dmenu'), { description = 'Show keybinds' })
 hl.bind(mainMod .. ' + SHIFT + K', hl.dsp.exec_cmd('pkill -RTMIN -x wvkbd-deskintl'),                   { description = 'Toggle screen keyboard' })
 
-hl.bind(mainMod .. ' + ALT + I',   hl.dsp.exec_cmd('~/.local/bin/idle-menu',                            { float = true, center = true, stay_focused = true }), { description = 'Toggle hypridle' })
-hl.bind(mainMod .. ' + SHIFT + L', hl.dsp.exec_cmd('~/.local/bin/lock-menu',                            { float = true, center = true, stay_focused = true }), { description = 'Open power menu' })
-hl.bind('SHIFT + Print',           hl.dsp.exec_cmd(screenshot),                                      { description = 'Select and annotate screenshot' })
-hl.bind('ALT + Print',             hl.dsp.exec_cmd('~/.local/bin/screenrecord-menu',                    { float = true, center = true, stay_focused = true }), { description = 'Take screen recording' })
-hl.bind(mainMod .. ' + SHIFT + P', hl.dsp.exec_cmd('~/.local/bin/power-menu',                           { float = true, center = true, stay_focused = true }), { description = 'Open power mode menu' })
-hl.bind(mainMod .. ' + W',         hl.dsp.exec_cmd('~/.local/bin/layout-menu',                          { float = true, center = true, stay_focused = true }), { description = 'Hyprland layout menu' })
+local function kitty_menu(name)
+    return hl.dsp.exec_cmd('~/.local/bin/kitty-menu ' .. name, { float = true, center = true, stay_focused = true })
+end
+hl.bind(mainMod .. ' + ALT + I',   kitty_menu('idle'),         { description = 'Open idle menu' })
+hl.bind(mainMod .. ' + SHIFT + L', kitty_menu('lock'),         { description = 'Open session menu' })
+hl.bind('SHIFT + Print',           kitty_menu('screenshot'),   { description = 'Open screenshot menu' })
+hl.bind('ALT + Print',             kitty_menu('screenrecord'), { description = 'Open recording menu' })
+hl.bind(mainMod .. ' + SHIFT + P', kitty_menu('power'),        { description = 'Open power profile menu' })
+hl.bind(mainMod .. ' + SHIFT + W', kitty_menu('layout'),       { description = 'Hyprland layout menu' })
 
 hl.bind(mainMod .. ' + Left',    hl.dsp.focus({ direction = 'left' }),  { description = 'Move focus left' })
 hl.bind(mainMod .. ' + Right',   hl.dsp.focus({ direction = 'right' }), { description = 'Move focus right' })
@@ -576,11 +579,6 @@ hl.window_rule({
     match = { class = 'localsend' },
     float = true,
     size = 'monitor_w*0.25 monitor_h*0.5',
-})
-hl.window_rule({
-    name = 'clocks',
-    match = { class = 'clocks' },
-    float = true,
 })
 hl.window_rule({
     name = 'kitty-status',
